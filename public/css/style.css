@@ -167,6 +167,7 @@ h2 { font-weight: 700;}
 .view-grid-icon { color: var(--purple-bright); font-size: 1.2rem; }
 .catalog-game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
 .catalog-game-grid .game-cover-placeholder { height: 200px; }
+.catalog-empty { margin: 0; padding: 42px 20px; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--surface); color: var(--muted); font-size: .9rem; text-align: center; }
 .cover-wrap { position: relative; }
 .game-actions { position: absolute; top: 11px; right: 11px; z-index: 3; }
 .game-actions-toggle { width: 34px; height: 34px; display: grid; place-items: center; padding: 0 0 3px; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; color: white; background: rgba(9,9,15,.72); font-size: 1.55rem; line-height: 1; }

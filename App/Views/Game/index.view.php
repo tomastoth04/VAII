@@ -1,6 +1,7 @@
 <?php
 
 /** @var \App\Models\Game[] $games */
+/** @var \App\Models\Genre[] $genres */
 /** @var \Framework\Support\LinkGenerator $link */
 ?>
 
@@ -22,10 +23,15 @@
         </label>
         <label class="sort-field">
             <span>Sort by</span>
-            <select name="sort"><option>Most popular</option><option>Top rated</option><option>Recently added</option><option>Title A–Z</option>
+            <select name="sort">
+                <option value="release-desc">Newest releases</option>
+                <option value="added-desc">Recently added</option>
+                <option value="title-asc">Title A–Z</option>
+<!--                <option>Most popular</option>-->
+<!--                <option>Top rated</option>-->
             </select>
         </label>
-        <button class="button button-primary" type="submit">Search</button>
+<!--        <button class="button button-primary" type="submit">Search</button>-->
     </form>
 
     <div class="catalog-layout">
@@ -39,26 +45,26 @@
                 -->
                 <input type="hidden" name="c" value="game">
                 <div class="filter-header"><h2 id="filters-title">Filters</h2><a class="reset-link" href="<?= $link->url('game.index') ?>">Reset</a></div>
-                <fieldset class="filter-group"><legend>Genre</legend>
-                    <label class="check-row"><input type="checkbox" name="genre" value="action"><span>Action</span></label>
-                    <label class="check-row"><input type="checkbox" name="genre" value="fps"><span>First-Person Shooter</span></label>
-                    <label class="check-row"><input type="checkbox" name="genre" value="adventure"><span>Adventure</span></label>
-                    <label class="check-row"><input type="checkbox" name="genre" value="rpg"><span>RPG</span></label>
-                    <label class="check-row"><input type="checkbox" name="genre" value="horror"><span>Horror</span></label>
-                    <label class="check-row"><input type="checkbox" name="genre" value="roguelike"><span>Roguelike</span></label>
+                <fieldset class="filter-group" name="genre"><legend>Genre</legend>
+                    <?php foreach ($genres as $genre) : ?>
+                        <label class="check-row">
+                            <input type="checkbox" name="genre[]" value="<?= htmlspecialchars($genre->getId(), ENT_QUOTES, 'UTF-8') ?>">
+                            <span><?= htmlspecialchars($genre->getName(), ENT_QUOTES, 'UTF-8') ?></span>
+                        </label>
+                    <?php endforeach; ?>
                 </fieldset>
-                <fieldset class="filter-group"><legend>Platform</legend>
-                    <label class="check-row"><input type="checkbox" name="platform" value="pc"><span>PC</span></label>
-                    <label class="check-row"><input type="checkbox" name="platform" value="playstation"><span>PlayStation</span></label>
-                    <label class="check-row"><input type="checkbox" name="platform" value="xbox"><span>Xbox</span></label>
-                    <label class="check-row"><input type="checkbox" name="platform" value="switch"><span>Nintendo Switch</span></label>
-                </fieldset>
-                <fieldset class="filter-group rating-filter"><legend>Minimum rating</legend>
-                    <label class="check-row"><input type="radio" name="rating" value="9"><span>★★★★★ 9.0+</span></label>
-                    <label class="check-row"><input type="radio" name="rating" value="8"><span>★★★★☆ 8.0+</span></label>
-                    <label class="check-row"><input type="radio" name="rating" value="7"><span>★★★☆☆ 7.0+</span></label>
-                </fieldset>
-                <button class="button button-outline filter-apply" type="submit">Apply filters</button>
+<!--                <fieldset class="filter-group"><legend>Platform</legend>-->
+<!--                    <label class="check-row"><input type="checkbox" name="platform" value="pc"><span>PC</span></label>-->
+<!--                    <label class="check-row"><input type="checkbox" name="platform" value="playstation"><span>PlayStation</span></label>-->
+<!--                    <label class="check-row"><input type="checkbox" name="platform" value="xbox"><span>Xbox</span></label>-->
+<!--                    <label class="check-row"><input type="checkbox" name="platform" value="switch"><span>Nintendo Switch</span></label>-->
+<!--                </fieldset>-->
+<!--                <fieldset class="filter-group rating-filter"><legend>Minimum rating</legend>-->
+<!--                    <label class="check-row"><input type="radio" name="rating" value="9"><span>★★★★★ 9.0+</span></label>-->
+<!--                    <label class="check-row"><input type="radio" name="rating" value="8"><span>★★★★☆ 8.0+</span></label>-->
+<!--                    <label class="check-row"><input type="radio" name="rating" value="7"><span>★★★☆☆ 7.0+</span></label>-->
+<!--                </fieldset>-->
+<!--                <button class="button button-outline filter-apply" type="submit">Apply filters</button>-->
             </form>
         </aside>
 
@@ -72,7 +78,12 @@
             </div>
             <div class="game-grid catalog-game-grid">
                 <?php foreach ($games as $game) : ?>
-                    <article class="game-card">
+                    <article class="game-card"
+                             data-title="<?= htmlspecialchars($game->getTitle(), ENT_QUOTES, 'UTF-8') ?>"
+                             data-genres="<?= htmlspecialchars(implode(',', $game->getGenreIds()), ENT_QUOTES, 'UTF-8') ?>"
+                             data-release-date="<?= e($game->getReleaseDate()) ?>"
+                             data-added-at="<?= htmlspecialchars($game->getAddedAt(), ENT_QUOTES, 'UTF-8') ?>"
+                    >
                         <div class="cover-wrap">
                             <?php if ($game->getCoverImage()) : ?>
                                 <img class="game-cover-image"
@@ -111,6 +122,7 @@
                     </article>
                 <?php endforeach; ?>
             </div>
+            <p class="catalog-empty" hidden>No games match your search or filters.</p>
             <!--            <nav class="pagination" aria-label="Catalog pagination">-->
             <!-- tieto boli zakomentovane aj predtym-->
             <!--          <span class="pagination-status">Page 1 of 6</span>-->

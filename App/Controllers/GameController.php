@@ -13,7 +13,10 @@ class GameController extends BaseController
 {
     public function index(Request $request): Response
     {
-        return $this->html(['games' => Game::getAll()]);
+        return $this->html([
+            'games' => Game::getAll(),
+            'genres' => Genre::getAll()
+        ]);
     }
 
 
