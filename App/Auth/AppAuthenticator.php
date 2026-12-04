@@ -8,7 +8,6 @@ use Framework\Core\IIdentity;
 
 class AppAuthenticator extends SessionAuthenticator
 {
-
     protected function authenticate(string $username, string $password): ?IIdentity
     {
         $user = User::findByUsername($username);
