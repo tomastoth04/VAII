@@ -64,4 +64,9 @@ class GenreController extends BaseController
         }
         return $genre;
     }
+
+    public function authorize(Request $request, string $action): bool
+    {
+        return $this->user->isLoggedIn() && $this->user->canManageCatalog();
+    }
 }

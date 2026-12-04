@@ -164,3 +164,13 @@ Nemá oprávnenia na správu používateľských účtov a systémových nastave
 - detailnejšie štatistiky používateľovej hernej kolekcie
 - zobrazovanie grafov a prehľadov herných štatistík
 - odporúčanie hier na základe žánrov alebo používateľovej knižnice
+
+## Testovacie účty
+
+| Používateľské meno | Heslo | Rola | Oprávnenia |
+|---|---|---|---|
+| admin | admin123 | admin | všetko + správa používateľov |
+| curator | curator123 | curator | správa hier a žánrov |
+| user | user1234 | user | prezeranie katalógu |
+
+Návštevník bez prihlásenia môže prezerať Home a katalóg hier a môže sa zaregistrovať (nový účet dostane rolu `user`).

@@ -108,4 +108,12 @@ class GameController extends BaseController
 
         return $this->redirect($this->url('game.manage'));
     }
+
+    public function authorize(Request $request, string $action): bool
+    {
+        if ($action === 'index') {
+            return true;
+        }
+        return $this->user->isLoggedIn() && $this->user->canManageCatalog();
+    }
 }

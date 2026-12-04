@@ -61,24 +61,42 @@ $currentAction = $_GET['a'] ?? 'index';
                 Game Catalog
             </a>
 
-            <a class="nav-link <?= $currentController === 'game' && $currentAction === 'manage' ? 'active' : '' ?>"
-                   href="<?= $link->url('game.manage') ?>"
-                    <?= $currentController === 'game' && $currentAction === 'manage' ? 'aria-current="page"' : '' ?>>
-                Manage Games
-            </a>
+            <?php if ($user->isLoggedIn() && $user->canManageCatalog()) : ?>
+                <a class="nav-link <?= $currentController === 'game' && $currentAction === 'manage' ? 'active' : '' ?>"
+                       href="<?= $link->url('game.manage') ?>"
+                        <?= $currentController === 'game' && $currentAction === 'manage' ? 'aria-current="page"' : '' ?>>
+                    Manage Games
+                </a>
 
-            <a class="nav-link <?= $currentController === 'genre' && $currentAction === 'index' ? 'active' : '' ?>"
-               href="<?= $link->url('genre.index') ?>"
-                    <?= $currentController === 'genre' && $currentAction === 'index' ? 'aria-current="page"' : '' ?>>
-                Manage Genres
-            </a>
+                <a class="nav-link <?= $currentController === 'genre' && $currentAction === 'index' ? 'active' : '' ?>"
+                   href="<?= $link->url('genre.index') ?>"
+                        <?= $currentController === 'genre' && $currentAction === 'index' ? 'aria-current="page"' : '' ?>>
+                    Manage Genres
+                </a>
+            <?php endif; ?>
+
+            <?php if ($user->isLoggedIn() && $user->isAdmin()) : ?>
+                <a class="nav-link <?= $currentController === 'admin' && $currentAction === 'index' ? 'active' : '' ?>"
+                   href="<?= $link->url('admin.index') ?>"
+                        <?= $currentController === 'admin' && $currentAction === 'index' ? 'aria-current="page"' : '' ?>>
+                    Manage Users
+                </a>
+            <?php endif; ?>
 
 <!--            <a class="nav-link" aria-disabled="true">My Library</a>-->
 <!--            <a class="nav-link" aria-disabled="true">Wishlist</a>-->
         </nav>
         <div class="header-actions">
-<!--            <a class="button button-quiet button-small" aria-disabled="true">Log in</a>-->
-<!--            <a class="button button-primary button-small" aria-disabled="true">Register</a>-->
+            <?php if ($user->isLoggedIn()) : ?>
+                <?php // Meno zadal používateľ pri registrácii, preto ho vypisujeme cez e() (ochrana pred XSS). ?>
+                <span class="header-user">
+                    <span class="visually-hidden">Logged in as </span><?= e($user->getName()) ?>
+                </span>
+                <a class="button button-quiet button-small" href="<?= $link->url('auth.logout') ?>">Log out</a>
+            <?php else : ?>
+                <a class="button button-quiet button-small" href="<?= $link->url('auth.login') ?>">Log in</a>
+                <a class="button button-primary button-small" href="<?= $link->url('auth.register') ?>">Register</a>
+            <?php endif; ?>
         </div>
     </div>
 </header>

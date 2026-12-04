@@ -114,9 +114,9 @@
                                 </p>
                             <?php endif; ?>
                         </div></div>
-                        <?php if ($game->getReleaseDate()) : ?>
+                        <?php if ($game->getDeveloper()) : ?>
                             <div class="game-card-footer">
-                                <span><?= htmlspecialchars($game->getReleaseDate()) ?></span>
+                                <span><?= htmlspecialchars($game->getDeveloper()) ?></span>
                             </div>
                         <?php endif; ?>
                     </article>
