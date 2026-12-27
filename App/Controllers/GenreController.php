@@ -53,6 +53,9 @@ class GenreController extends BaseController
 
         $this->findGenre($request)->delete();
 
+        if ($request->wantsJson()) {
+            return $this->json(['deleted' => true, 'count' => Genre::getCount()]);
+        }
         return $this->redirect($this->url('genre.index'));
     }
 

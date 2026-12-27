@@ -28,7 +28,26 @@
                 <?php foreach ($users as $account) : ?>
                     <tr>
                         <td><?= e($account->getId()) ?></td>
-                        <td><?= e($account->getRole()) ?></td>
+                        <?php if ($account->getId() === $user->getId()) : ?>
+                            <td><span class="tag"><?= e($account->getRole()) ?> (you)</span></td>
+                        <?php else : ?>
+                            <td>
+                                <form class="role-form" method="post" action="<?= $link->url('admin.updateRole') ?>">
+                                    <input type="hidden" name="id" value="<?= $account->getId() ?>">
+                                    <label class="visually-hidden" for="role-<?= $account->getId() ?>">
+                                        Role of <?= e($account->getUsername()) ?>
+                                    </label>
+                                    <select id="role-<?= $account->getId() ?>" name="role">
+                                        <?php foreach (\App\Models\User::ROLES as $role) : ?>
+                                            <option value="<?= e($role) ?>" <?= $account->getRole() === $role ? 'selected' : '' ?>>
+                                                <?= e($role) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="submit" class="button button-quiet button-small">Save</button>
+                                </form>
+                            </td>
+                        <?php endif; ?>
                         <td><?= e($account->getUsername()) ?></td>
                         <td><?= e($account->getEmail()) ?></td>
                         <td><?= e($account->getCreatedAt()) ?></td>

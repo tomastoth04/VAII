@@ -48,6 +48,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .header-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .header-user { display: inline-block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: .82rem; font-weight: 600; }
 .button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 16px; border: 1px solid transparent; border-radius: 11px; font-size: .9rem; font-weight: 650; cursor: pointer; text-align: center; transition: transform .16s ease, background .16s ease, border-color .16s ease; }
+.button[hidden] { display: none; }
 .button:hover { transform: translateY(-1px); }
 .button-primary { color: #fff; background: linear-gradient(135deg, #8b5cf6, #6d28d9); box-shadow: 0 6px 20px rgba(109, 40, 217, .18); }
 .button-primary:hover { background: linear-gradient(135deg, #9b73fb, #7c3aed); }
@@ -216,6 +217,9 @@ h2 { font-weight: 700;}
 .data-table th { border-bottom: 1px solid var(--line); color: var(--subtle); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .data-table tbody tr + tr td { border-top: 1px solid var(--line); }
 .data-table tbody tr:hover { background: var(--surface-raised); }
+.role-form { display: flex; align-items: center; gap: 8px; margin: 0; }
+.role-form select { min-width: 110px; padding: 6px 10px; border: 1px solid #343149; border-radius: 8px; color: var(--text); background: var(--surface-raised); cursor: pointer; }
+.role-form select:disabled { opacity: .6; cursor: wait; }
 .edit-game-preview { max-width: 280px; margin: 0 auto 28px; }
 
 

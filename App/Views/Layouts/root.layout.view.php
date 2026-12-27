@@ -37,6 +37,9 @@ $currentAction = $_GET['a'] ?? 'index';
             crossorigin="anonymous"></script>
     <link rel="stylesheet" href="<?= $link->asset('css/style.css') ?>">
     <script src="<?= $link->asset('js/script.js') ?>"></script>
+    <script src="<?= $link->asset('js/delete.js') ?>"></script>
+    <script src="<?= $link->asset('js/username-check.js') ?>"></script>
+    <script src="<?= $link->asset('js/role-form.js') ?>"></script>
 </head>
 <body>
 <header class="site-header">

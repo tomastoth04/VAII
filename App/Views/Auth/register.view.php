@@ -14,7 +14,9 @@
             <div class="game-form-field">
                 <label for="username">Username *</label>
                 <input type="text" id="username" name="username" value="<?= e($username) ?>"
-                       autocomplete="username" required autofocus>
+                       autocomplete="username" required autofocus
+                       data-check-url="<?= $link->url('auth.checkUsername') ?>">
+                <p class="field-error username-taken" hidden></p>
                 <?php if (isset($errors['username'])) : ?>
                     <p class="field-error"><?= e($errors['username']) ?></p>
                 <?php endif; ?>

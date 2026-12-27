@@ -24,13 +24,13 @@
             <div class="results-heading">
                 <div>
                     <h2 id="genre-list-title">Genre catalog</h2>
-                    <p><?= count($genres) ?> genres currently stored in the database.</p>
+                    <p><span class="manage-count"><?= count($genres) ?></span> genres currently stored in the database.</p>
                 </div>
             </div>
 
             <div style="border-top: 1px solid var(--line);">
                 <?php foreach ($genres as $genre) : ?>
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 0; border-bottom: 1px solid var(--line);">
+                    <div class="manage-row" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 0; border-bottom: 1px solid var(--line);">
                         <div style="min-width: 0;">
                             <h3 style="margin: 0 0 4px; font-size: 1rem;">
                                 <?= htmlspecialchars($genre->getName(), ENT_QUOTES, 'UTF-8') ?>
@@ -44,7 +44,8 @@
                         <div style="display: flex; flex-shrink: 0; gap: 8px;">
                             <a class="button button-outline button-small"
                                href="<?= $link->url('genre.edit', ['id' => $genre->getId()]) ?>">Edit</a>
-                            <form method="post" action="<?= $link->url('genre.delete') ?>">
+                            <form class="delete-form" method="post" action="<?= $link->url('genre.delete') ?>"
+                                  data-confirm="Delete genre <?= e($genre->getName()) ?>?">
                                 <input type="hidden" name="id" value="<?= $genre->getId() ?>">
                                 <button class="button button-danger button-small" type="submit">Delete</button>
                             </form>

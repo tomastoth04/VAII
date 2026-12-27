@@ -106,6 +106,9 @@ class GameController extends BaseController
 
         $this->findGame($request)->delete();
 
+        if ($request->wantsJson()) {
+            return $this->json(['deleted' => true, 'count' => Game::getCount()]);
+        }
         return $this->redirect($this->url('game.manage'));
     }
 

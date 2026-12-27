@@ -7,6 +7,7 @@ use App\Models\User;
 use Exception;
 use Framework\Core\BaseController;
 use Framework\Http\Request;
+use Framework\Http\Responses\JsonResponse;
 use Framework\Http\Responses\Response;
 
 /**
@@ -165,5 +166,12 @@ class AuthController extends BaseController
         }
 
         return $errors;
+    }
+
+    public function checkUsername(Request $request): JsonResponse
+    {
+        $username = trim((string)$request->get('username'));
+        $available = $username !== '' && User::findByUsername($username) === null;
+        return $this->json(['available' => $available]);
     }
 }
