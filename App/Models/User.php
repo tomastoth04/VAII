@@ -112,4 +112,15 @@ class User extends Model implements IIdentity
     {
         return in_array($this->role, ['curator', 'admin'], true);
     }
+
+    /**
+     * Či smie moderovať recenzie, teda mazať aj cudzie recenzie (kurátor a admin).
+     *
+     * Zatiaľ sú to tie isté roly ako pri správe katalógu, ale samostatná metóda umožní pravidlo
+     * neskôr zmeniť bez toho, aby sa zmenila správa katalógu.
+     */
+    public function canModerateReviews(): bool
+    {
+        return $this->canManageCatalog();
+    }
 }

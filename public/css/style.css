@@ -122,6 +122,38 @@ h2 { font-weight: 700;}
 .game-year { margin: 4px 0 0; color: var(--subtle); font-size: .72rem; }
 .rating { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; color: #f5d782; font-size: .78rem; font-weight: 750; }
 .rating span { font-size: .86rem; }
+.game-detail { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 40px; align-items: start; margin-top: 24px; }
+.game-detail-cover img, .game-detail-cover-empty { display: block; width: 100%; aspect-ratio: 2 / 3; border: 1px solid var(--line); border-radius: var(--radius); object-fit: cover; background: var(--surface-soft); }
+.game-detail-info h1 { margin-bottom: 16px; font-size: clamp(2rem, 4vw, 3rem); }
+.game-detail-genres { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; }
+.game-detail-genres .tag { max-width: none; }
+.game-detail-facts { display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 0 0 24px; }
+.game-detail-facts dt { color: var(--subtle); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.game-detail-facts dd { margin: 2px 0 0; font-size: .95rem; }
+.game-detail-description { max-width: 680px; color: var(--muted); line-height: 1.75; }
+.game-detail-rating { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin: -6px 0 20px; font-size: .95rem; }
+.rating-score { color: #f5d782; font-size: 1.35rem; font-weight: 750; }
+.rating-muted { color: var(--subtle); font-weight: 400; }
+.reviews-title { margin-bottom: 18px; font-size: 1.4rem; letter-spacing: -.03em; }
+.review-list { display: grid; gap: 14px; max-width: 820px; margin: 0; padding: 0; list-style: none; }
+.review { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.review-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.review-avatar { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; color: #fff; background: linear-gradient(135deg, var(--purple), var(--purple-deep)); font-weight: 700; }
+.review-meta { display: flex; flex-direction: column; min-width: 0; }
+.review-author { overflow: hidden; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.review-date { color: var(--subtle); font-size: .76rem; }
+.review-score { margin-left: auto; flex-shrink: 0; color: #f5d782; font-weight: 750; }
+.review-content { margin: 0; color: var(--muted); line-height: 1.7; overflow-wrap: anywhere; }
+.review-empty { padding: 28px 20px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); text-align: center; }
+.review-actions { display: flex; justify-content: flex-end; margin: 12px 0 0; }
+.review-delete { color: #fca5a5; }
+.review-delete:hover { background: rgba(185, 28, 28, .14); }
+.review-form { max-width: 820px; margin-bottom: 26px; padding: 22px; border: 1px solid rgba(167,139,250,.22); border-radius: var(--radius); background: var(--surface-raised); }
+.review-form-title { margin: 0; font-size: 1.05rem; }
+.review-rating-field input { max-width: 140px; }
+.review-login { margin-bottom: 22px; color: var(--muted); }
+.review-login a { color: var(--purple-bright); font-weight: 650; }
+.review-login a:hover { text-decoration: underline; }
 .cta-panel { display: flex; align-items: center; justify-content: space-between; gap: 30px; margin-top: 66px; padding: 32px 36px; border: 1px solid rgba(167,139,250,.18); border-radius: 20px; background: linear-gradient(100deg, rgba(51,35,86,.5), rgba(20,19,32,.8)); }
 .cta-panel .eyebrow { margin-bottom: 6px; }
 .cta-panel h2 { margin-bottom: 8px; }
@@ -235,6 +267,8 @@ h2 { font-weight: 700;}
   .catalog-game-grid .game-cover-placeholder { height: 190px; }
 }
 @media (max-width: 760px) {
+  .game-detail { grid-template-columns: 1fr; gap: 24px; }
+  .game-detail-cover { max-width: 240px; }
   .site-header { position: relative; }
   .header-inner { min-height: auto; display: grid; grid-template-columns: 1fr auto; gap: 14px; padding-block: 14px; }
   .brand { font-size: 1.03rem; }

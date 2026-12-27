@@ -2,6 +2,7 @@
 
 /** @var \App\Models\Game[] $games */
 /** @var \App\Models\Genre[] $genres */
+/** @var array<int, array{average: float, count: int}> $ratings Hodnotenia podľa ID hry (Review::getRatingSummaries). */
 /** @var \Framework\Support\LinkGenerator $link */
 ?>
 
@@ -28,7 +29,7 @@
                 <option value="added-desc">Recently added</option>
                 <option value="title-asc">Title A–Z</option>
 <!--                <option>Most popular</option>-->
-<!--                <option>Top rated</option>-->
+                <option value="rating-desc">Top rated</option>
             </select>
         </label>
 <!--        <button class="button button-primary" type="submit">Search</button>-->
@@ -59,11 +60,12 @@
 <!--                    <label class="check-row"><input type="checkbox" name="platform" value="xbox"><span>Xbox</span></label>-->
 <!--                    <label class="check-row"><input type="checkbox" name="platform" value="switch"><span>Nintendo Switch</span></label>-->
 <!--                </fieldset>-->
-<!--                <fieldset class="filter-group rating-filter"><legend>Minimum rating</legend>-->
-<!--                    <label class="check-row"><input type="radio" name="rating" value="9"><span>★★★★★ 9.0+</span></label>-->
-<!--                    <label class="check-row"><input type="radio" name="rating" value="8"><span>★★★★☆ 8.0+</span></label>-->
-<!--                    <label class="check-row"><input type="radio" name="rating" value="7"><span>★★★☆☆ 7.0+</span></label>-->
-<!--                </fieldset>-->
+                <fieldset class="filter-group rating-filter"><legend>Minimum rating</legend>
+                    <label class="check-row"><input type="radio" name="rating" value="" checked><span>Any rating</span></label>
+                    <label class="check-row"><input type="radio" name="rating" value="9"><span>★★★★★ 9.0+</span></label>
+                    <label class="check-row"><input type="radio" name="rating" value="8"><span>★★★★☆ 8.0+</span></label>
+                    <label class="check-row"><input type="radio" name="rating" value="7"><span>★★★☆☆ 7.0+</span></label>
+                </fieldset>
 <!--                <button class="button button-outline filter-apply" type="submit">Apply filters</button>-->
             </form>
         </aside>
@@ -74,52 +76,10 @@
                     <h2 id="results-title">Explore games</h2>
                     <p>Showing <strong><?= count($games) ?></strong> games</p>
                 </div>
-                <span class="results-view-label"><span class="view-grid-icon" aria-hidden="true">▪</span> All games</span>
             </div>
             <div class="game-grid catalog-game-grid">
                 <?php foreach ($games as $game) : ?>
-                    <article class="game-card"
-                             data-title="<?= htmlspecialchars($game->getTitle(), ENT_QUOTES, 'UTF-8') ?>"
-                             data-genres="<?= htmlspecialchars(implode(',', $game->getGenreIds()), ENT_QUOTES, 'UTF-8') ?>"
-                             data-release-date="<?= e($game->getReleaseDate()) ?>"
-                             data-added-at="<?= htmlspecialchars($game->getAddedAt(), ENT_QUOTES, 'UTF-8') ?>"
-                    >
-                        <div class="cover-wrap">
-                            <?php if ($game->getCoverImage()) : ?>
-                                <img class="game-cover-image"
-                                     src="<?= $link->asset('images/games/' . $game->getCoverImage()) ?>"
-                                     alt="<?= htmlspecialchars($game->getTitle()) ?> cover art">
-                            <?php endif; ?>
-                        </div>
-                        <div class="game-card-info"><div>
-                            <h3><?= htmlspecialchars($game->getTitle()) ?></h3>
-                            <?php
-                            $genreNames = [];
-                            foreach ($game->getGenreIds() as $genreId) {
-                                $genre = \App\Models\Genre::getOne($genreId);
-                                if ($genre !== null) {
-                                    $genreNames[] = $genre->getName();
-                                }
-                            }
-                            ?>
-                            <?php if ($genreNames) : ?>
-                                <p class="game-meta">
-                                    <?= htmlspecialchars(implode(' · ', $genreNames), ENT_QUOTES, 'UTF-8') ?>
-                                </p>
-                            <?php endif; ?>
-
-                            <?php if ($game->getReleaseDate()) : ?>
-                                <p class="game-year">
-                                    <?= htmlspecialchars($game->getReleaseDate()) ?>
-                                </p>
-                            <?php endif; ?>
-                        </div></div>
-                        <?php if ($game->getDeveloper()) : ?>
-                            <div class="game-card-footer">
-                                <span><?= htmlspecialchars($game->getDeveloper()) ?></span>
-                            </div>
-                        <?php endif; ?>
-                    </article>
+                    <?php require __DIR__ . '/_card.view.php'; ?>
                 <?php endforeach; ?>
             </div>
             <p class="catalog-empty" hidden>No games match your search or filters.</p>

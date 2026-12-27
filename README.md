@@ -56,6 +56,7 @@ Nemá oprávnenia na správu používateľských účtov a systémových nastave
 - Kurátor pridá alebo odstráni platformu
 - Kurátor pridá alebo upraví obrázky patriace ku hre
 - Kurátor aktualizuje informácie v hernom katalógu
+- Kurátor odstráni nevhodnú recenziu
 
 ### Administrátor (Administrator)
 - Administrátor zobrazí zoznam používateľov
@@ -170,7 +171,7 @@ Nemá oprávnenia na správu používateľských účtov a systémových nastave
 | Používateľské meno | Heslo | Rola | Oprávnenia |
 |---|---|---|---|
 | admin | admin123 | admin | všetko + správa používateľov |
-| curator | curator123 | curator | správa hier a žánrov |
+| curator | curator123 | curator | správa hier, žánrov a recenzií |
 | user | user1234 | user | prezeranie katalógu |
 
 Návštevník bez prihlásenia môže prezerať Home a katalóg hier a môže sa zaregistrovať (nový účet dostane rolu `user`).

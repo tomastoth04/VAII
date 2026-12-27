@@ -4,10 +4,19 @@ namespace App\Models;
 
 use Framework\Core\Model;
 
+/**
+ * Hra v katalógu.
+ *
+ * Vzťahy: Game M:N Genre (cez spojovaciu tabuľku game_genres) a Game 1:N Review.
+ */
 class Game extends Model
 {
     protected static ?string $tableName = 'games';
-    protected static ?array $fillable = ['title', 'description', 'release_date', 'developer', 'publisher', 'added_at', 'cover_image'];
+
+    /** Atribúty, ktoré smie nastaviť setFromRequest() z formulára hry. */
+    protected static ?array $fillable = [
+        'title', 'description', 'release_date', 'developer', 'publisher', 'added_at', 'cover_image',
+    ];
 
     protected ?int $id = null;
     protected string $title = '';
@@ -60,6 +69,26 @@ class Game extends Model
     }
 
 
+    /**
+     * Vráti žánre hry ako objekty (napr. na výpis ich názvov).
+     *
+     * Jeden SQL dotaz: vnorený SELECT vyberie z game_genres ID žánrov tejto hry a vonkajší dotaz k nim
+     * načíta celé žánre. ID hry sa posiela ako parameter (ochrana proti SQL injection).
+     *
+     * @return Genre[] Žánre hry zoradené podľa názvu; prázdne pole, ak hra ešte nie je uložená.
+     */
+    public function getGenres(): array
+    {
+        if ($this->id === null) {
+            return [];
+        }
+        return Genre::getAll(
+            'id IN (SELECT genre_id FROM game_genres WHERE game_id = ?)',
+            [$this->id],
+            'name ASC'
+        );
+    }
+
     public function setTitle(string $title): void
     {
         $this->title = $title;
@@ -96,11 +125,12 @@ class Game extends Model
     }
 
     /**
-     * Ak hra ešte nemá ID, vráti prázdne pole
-     * Z tabuľky game_genres načíta všetky genre_id patriace ku hre
-     * Výsledok prevedie na pole čísel
+     * Vráti ID žánrov hry (napr. na zaškrtnutie checkboxov vo formulári alebo do data-genres v katalógu).
      *
-     * @return int[] An array of genre IDs.
+     * Ak hra ešte nemá ID (nie je uložená), vráti prázdne pole. Inak načíta z game_genres všetky
+     * genre_id patriace k hre a prevedie ich na celé čísla.
+     *
+     * @return int[] ID žánrov hry.
      */
     public function getGenreIds(): array
     {
@@ -120,8 +150,11 @@ class Game extends Model
     }
 
     /**
-     * Overí, či je hra uložená
-     * Odstráni všetky staré väzby hry
+     * Nastaví žánre hry – nahradí všetky doterajšie väzby v game_genres novými.
+     *
+     * Postup:
+     * Overí, či je hra uložená (bez ID nie je k čomu žánre priradiť).
+     * Odstráni všetky staré väzby hry.
      * Vyčistí prijaté ID žánrov:
      * - prevedie ich na celé čísla,
      * - odstráni neplatné hodnoty,
@@ -162,5 +195,26 @@ class Game extends Model
                 ]
             );
         }
+    }
+
+    /**
+     * Vráti najlepšie hodnotené hry (podľa priemeru hodnotení z recenzií) jedným SQL dotazom.
+     *
+     * WHERE: len hry, ktoré majú aspoň jednu recenziu.
+     * ORDER BY: korelovaný poddotaz – priemer recenzií sa vypočíta pre každú hru zvlášť (games.id odkazuje
+     * na práve triedenú hru z vonkajšieho dotazu); pri rovnakom priemere rozhoduje názov.
+     * Hodnoty v SQL sú pevne v kóde (nie od používateľa), preto netreba parametre s "?".
+     *
+     * @param int $limit Najväčší počet vrátených hier.
+     * @return Game[] Hry zoradené od najlepšie hodnotenej; prázdne pole, ak žiadna hra nemá recenziu.
+     */
+    public static function getTopRated(int $limit): array
+    {
+        return self::getAll(
+            'id IN (SELECT game_id FROM reviews)',
+            [],
+            '(SELECT AVG(rating) FROM reviews WHERE reviews.game_id = games.id) DESC, title ASC',
+            $limit
+        );
     }
 }

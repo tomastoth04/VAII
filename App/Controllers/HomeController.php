@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\Review;
 use Framework\Core\BaseController;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
@@ -41,6 +42,11 @@ class HomeController extends BaseController
     public function index(Request $request): Response
     {
         $recentGames = Game::getAll(null, [], 'added_at DESC', 4);
-        return $this->html(['recentGames' => $recentGames]);
+        $ratings = Review::getRatingSummaries();
+        return $this->html([
+            'recentGames' => $recentGames,
+            'topGames' => Game::getTopRated(4),
+            'ratings' => $ratings,
+        ]);
     }
 }

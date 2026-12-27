@@ -5,12 +5,14 @@ class GameCard {
         this.genreIds = element.dataset.genres ? element.dataset.genres.split(',').map(Number) : [];
         this.releaseDate = element.dataset.releaseDate || null;
         this.addedAt = element.dataset.addedAt || null;
+        this.rating = element.dataset.rating ? Number(element.dataset.rating) : null;
     }
 
-    matches(searchText, selectedGenreIds) {
+    matches(searchText, selectedGenreIds, minRating) {
         const titleMatches = this.title.toLowerCase().includes(searchText.toLowerCase());
         const genresMatch = selectedGenreIds.length === 0 || selectedGenreIds.every(id => this.genreIds.includes(id));
-        return titleMatches && genresMatch;
+        const ratingMatches = minRating === null || (this.rating !== null && this.rating >= minRating);
+        return titleMatches && genresMatch && ratingMatches;
     }
 
     setVisible(visible) {
@@ -23,6 +25,7 @@ class GameCatalog {
         this.searchInput = root.querySelector('.search-field input[type="search"]');
         this.selectSort = root.querySelector('.sort-field select[name="sort"]');
         this.genreCheckboxes = root.querySelectorAll('.filter-group input[type="checkbox"]');
+        this.ratingRadios = root.querySelectorAll('input[name="rating"]');
         this.gameCards = Array.from(root.querySelectorAll('.game-card')).map(card => new GameCard(card));
         this.gameCount = root.querySelector('.results-heading strong');
 
@@ -40,11 +43,21 @@ class GameCatalog {
         'title-asc': (a, b) => a.title.localeCompare(b.title),
         'release-desc': (a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''),
         'added-desc': (a, b) => b.addedAt.localeCompare(a.addedAt),
+        'rating-desc': (a, b) => (b.rating ?? 0) - (a.rating ?? 0),
     };
 
     getSearchText() {
         return this.searchInput.value.trim();
     }
+
+    getMinRating() {
+        const selected = Array.from(this.ratingRadios).find(radio => radio.checked);
+        if (!selected || selected.value === '') {
+            return null;
+        }
+        return parseInt(selected.value, 10);
+    }
+
 
     /**
      * Vráti ID žánrov, ktoré sú vo filtri práve zaškrtnuté.
@@ -66,6 +79,10 @@ class GameCatalog {
             checkbox.addEventListener('change', () => this.update());
         });
 
+        this.ratingRadios.forEach(radio => {
+            radio.addEventListener('change', () => this.update());
+        });
+
         // Filtrujeme priebežne v JS, takže formuláre sa nesmú odoslať
         // (napr. Enterom vo vyhľadávaní), inak by sa stránka znova načítala.
         this.forms.forEach(form => {
@@ -80,10 +97,12 @@ class GameCatalog {
     update() {
         const searchText = this.getSearchText();
         const selectedGenreIds = this.getSelectedGenreIds();
+        const minRating = this.getMinRating();
         let visibleCount = 0;
 
+
         this.gameCards.forEach(card => {
-            const isVisible = card.matches(searchText, selectedGenreIds);
+            const isVisible = card.matches(searchText, selectedGenreIds, minRating);
             card.setVisible(isVisible);
             if (isVisible) visibleCount++;
         });
