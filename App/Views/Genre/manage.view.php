@@ -23,7 +23,7 @@
         <section aria-labelledby="genre-list-title">
             <div class="results-heading">
                 <div>
-                    <h2 id="genre-list-title">Genre catalog</h2>
+                    <h2 id="genre-list-title">Genres</h2>
                     <p><span class="manage-count"><?= count($genres) ?></span> genres currently stored in the database.</p>
                 </div>
             </div>

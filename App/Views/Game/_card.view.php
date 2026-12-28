@@ -14,10 +14,12 @@ $detailUrl = $link->url('game.detail', ['id' => $game->getId()]);
 $rating = $ratings[$game->getId()] ?? null;
 // Žánre jedným SQL dotazom na hru (namiesto Genre::getOne() pre každý žáner).
 $genreNames = array_map(fn($genre) => $genre->getName(), $game->getGenres());
+$platformNames = array_map(fn($platform) => $platform->getName(), $game->getPlatforms());
 ?>
 <article class="game-card"
          data-title="<?= e($game->getTitle()) ?>"
          data-genres="<?= e(implode(',', $game->getGenreIds())) ?>"
+         data-platforms="<?= e(implode(',', $game->getPlatformIds())) ?>"
          data-release-date="<?= e($game->getReleaseDate()) ?>"
          data-added-at="<?= e($game->getAddedAt()) ?>"
          data-rating="<?= $rating !== null ? $rating['average'] : '' ?>"
@@ -45,7 +47,8 @@ $genreNames = array_map(fn($genre) => $genre->getName(), $game->getGenres());
         </div>
     </div>
     <div class="game-card-footer">
-        <span><?= e($game->getDeveloper() ?? '') ?></span>
+        <?php // Platformy v pätičke ako v statickej verzii (vývojár je v detaile hry). ?>
+        <span><?= e(implode(' · ', $platformNames)) ?></span>
         <?php if ($rating !== null) : ?>
             <span class="rating" title="<?= $rating['count'] ?> review(s)">
                 <span aria-hidden="true">★</span> <?= number_format($rating['average'], 1) ?>

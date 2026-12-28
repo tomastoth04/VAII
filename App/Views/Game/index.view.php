@@ -2,6 +2,7 @@
 
 /** @var \App\Models\Game[] $games */
 /** @var \App\Models\Genre[] $genres */
+/** @var \App\Models\Platform[] $platforms */
 /** @var array<int, array{average: float, count: int}> $ratings Hodnotenia podľa ID hry (Review::getRatingSummaries). */
 /** @var \Framework\Support\LinkGenerator $link */
 ?>
@@ -46,20 +47,25 @@
                 -->
                 <input type="hidden" name="c" value="game">
                 <div class="filter-header"><h2 id="filters-title">Filters</h2><a class="reset-link" href="<?= $link->url('game.index') ?>">Reset</a></div>
+
                 <fieldset class="filter-group" name="genre"><legend>Genre</legend>
                     <?php foreach ($genres as $genre) : ?>
                         <label class="check-row">
-                            <input type="checkbox" name="genre[]" value="<?= htmlspecialchars($genre->getId(), ENT_QUOTES, 'UTF-8') ?>">
-                            <span><?= htmlspecialchars($genre->getName(), ENT_QUOTES, 'UTF-8') ?></span>
+                            <input type="checkbox" name="genre[]" value="<?= e($genre->getId()) ?>">
+                            <span><?= e($genre->getName()) ?></span>
                         </label>
                     <?php endforeach; ?>
                 </fieldset>
-<!--                <fieldset class="filter-group"><legend>Platform</legend>-->
-<!--                    <label class="check-row"><input type="checkbox" name="platform" value="pc"><span>PC</span></label>-->
-<!--                    <label class="check-row"><input type="checkbox" name="platform" value="playstation"><span>PlayStation</span></label>-->
-<!--                    <label class="check-row"><input type="checkbox" name="platform" value="xbox"><span>Xbox</span></label>-->
-<!--                    <label class="check-row"><input type="checkbox" name="platform" value="switch"><span>Nintendo Switch</span></label>-->
-<!--                </fieldset>-->
+
+                <fieldset class="filter-group"><legend>Platform</legend>
+                    <?php foreach ($platforms as $platform) : ?>
+                        <label class="check-row">
+                            <input type="checkbox" name="platform[]" value="<?= e($platform->getId()) ?>">
+                            <span><?= e($platform->getName()) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </fieldset>
+
                 <fieldset class="filter-group rating-filter"><legend>Minimum rating</legend>
                     <label class="check-row"><input type="radio" name="rating" value="" checked><span>Any rating</span></label>
                     <label class="check-row"><input type="radio" name="rating" value="9"><span>★★★★★ 9.0+</span></label>

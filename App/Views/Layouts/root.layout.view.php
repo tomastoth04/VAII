@@ -40,6 +40,7 @@ $currentAction = $_GET['a'] ?? 'index';
     <script src="<?= $link->asset('js/delete.js') ?>"></script>
     <script src="<?= $link->asset('js/username-check.js') ?>"></script>
     <script src="<?= $link->asset('js/role-form.js') ?>"></script>
+    <script src="<?= $link->asset('js/dropdown.js') ?>"></script>
 </head>
 <body>
 <header class="site-header">
@@ -65,25 +66,36 @@ $currentAction = $_GET['a'] ?? 'index';
             </a>
 
             <?php if ($user->isLoggedIn() && $user->canManageCatalog()) : ?>
-                <a class="nav-link <?= $currentController === 'game' && $currentAction === 'manage' ? 'active' : '' ?>"
-                       href="<?= $link->url('game.manage') ?>"
-                        <?= $currentController === 'game' && $currentAction === 'manage' ? 'aria-current="page"' : '' ?>>
-                    Manage Games
-                </a>
-
-                <a class="nav-link <?= $currentController === 'genre' && $currentAction === 'index' ? 'active' : '' ?>"
-                   href="<?= $link->url('genre.index') ?>"
-                        <?= $currentController === 'genre' && $currentAction === 'index' ? 'aria-current="page"' : '' ?>>
-                    Manage Genres
-                </a>
-            <?php endif; ?>
-
-            <?php if ($user->isLoggedIn() && $user->isAdmin()) : ?>
-                <a class="nav-link <?= $currentController === 'admin' && $currentAction === 'index' ? 'active' : '' ?>"
-                   href="<?= $link->url('admin.index') ?>"
-                        <?= $currentController === 'admin' && $currentAction === 'index' ? 'aria-current="page"' : '' ?>>
-                    Manage Users
-                </a>
+                <?php
+                // Položky menu Management: [kontrolér, akcia, route, text]. Manage Users vidí len admin.
+                $manageLinks = [
+                    ['game', 'manage', 'game.manage', 'Manage Games'],
+                    ['genre', 'index', 'genre.index', 'Manage Genres'],
+                    ['platform', 'index', 'platform.index', 'Manage Platforms'],
+                ];
+                if ($user->isAdmin()) {
+                    $manageLinks[] = ['admin', 'index', 'admin.index', 'Manage Users'];
+                }
+                // Management je zvýraznené na všetkých stránkach správy (aj pri pridávaní a úprave).
+                $gameManageActions = ['manage', 'add', 'edit', 'save'];
+                $inManagement = in_array($currentController, ['genre', 'platform', 'admin'], true)
+                    || ($currentController === 'game' && in_array($currentAction, $gameManageActions, true));
+                ?>
+                <?php // <details> funguje aj bez JS; dropdown.js pridá zatváranie klikom mimo menu a klávesom Esc. ?>
+                <details class="nav-dropdown">
+                    <summary class="nav-link <?= $inManagement ? 'active' : '' ?>">Management</summary>
+                    <ul class="nav-dropdown-menu">
+                        <?php foreach ($manageLinks as [$controller, $action, $route, $label]) : ?>
+                            <?php $isCurrent = $currentController === $controller && $currentAction === $action; ?>
+                            <li>
+                                <a class="nav-dropdown-link <?= $isCurrent ? 'active' : '' ?>"
+                                   href="<?= $link->url($route) ?>" <?= $isCurrent ? 'aria-current="page"' : '' ?>>
+                                    <?= e($label) ?>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </details>
             <?php endif; ?>
 
 <!--            <a class="nav-link" aria-disabled="true">My Library</a>-->

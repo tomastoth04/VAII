@@ -38,8 +38,8 @@ CREATE TABLE `game_genres` (
   `added_at` date NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`game_id`,`genre_id`),
   KEY `genre_id` (`genre_id`),
-  CONSTRAINT `1` FOREIGN KEY (`game_id`) REFERENCES `games` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `2` FOREIGN KEY (`genre_id`) REFERENCES `genres` (`id`) ON DELETE CASCADE
+  FOREIGN KEY (`game_id`) REFERENCES `games` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`genre_id`) REFERENCES `genres` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `game_genres` (`game_id`, `genre_id`, `added_at`) VALUES
@@ -89,6 +89,42 @@ INSERT INTO `genres` (`id`, `name`, `description`, `added_at`) VALUES
 (9,	'Roguelike',	'Games that feature random generation of levels or environments, and often include permadeath.',	'2026-11-14'),
 (10,	'FPS',	'Games that involve shooting enemies or targets, often from a first-person or third-person perspective.',	'2026-11-14'),
 (11,	'Horror',	'Games that aim to create a frightening or unsettling experience for the player.',	'2026-11-14');
+
+DROP TABLE IF EXISTS `game_platforms`;
+CREATE TABLE `game_platforms` (
+   `game_id` int(11) NOT NULL,
+   `platform_id` int(11) NOT NULL,
+   `added_at` date NOT NULL DEFAULT current_timestamp(),
+   PRIMARY KEY (`game_id`,`platform_id`),
+   KEY `platform_id` (`platform_id`),
+   FOREIGN KEY (`game_id`) REFERENCES `games` (`id`) ON DELETE CASCADE,
+   FOREIGN KEY (`platform_id`) REFERENCES `platforms` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `game_platforms` (`game_id`, `platform_id`) VALUES
+(1, 1), (1, 2), (1, 3),
+(2, 1), (2, 2),
+(3, 1), (3, 4),
+(4, 1), (4, 2), (4, 3),
+(5, 1), (5, 2), (5, 3),
+(6, 1), (6, 2), (6, 3),
+(7, 1), (7, 2), (7, 3),
+(8, 1), (8, 2), (8, 3),
+(9, 1), (9, 2);
+
+DROP TABLE IF EXISTS `platforms`;
+CREATE TABLE `platforms` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `platforms` (`id`, `name`) VALUES
+(1,	'PC'),
+(2,	'PlayStation'),
+(3,	'Xbox'),
+(4,	'Nintendo Switch');
 
 DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (

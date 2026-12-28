@@ -23,7 +23,7 @@
         <section aria-labelledby="game-list-title">
             <div class="results-heading">
                 <div>
-                    <h2 id="game-list-title">Game catalog</h2>
+                    <h2 id="game-list-title">Games</h2>
                     <p><span class="manage-count"><?= count($games) ?></span> games currently stored in the database.</p>
                 </div>
             </div>

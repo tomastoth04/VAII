@@ -171,7 +171,7 @@ Nemá oprávnenia na správu používateľských účtov a systémových nastave
 | Používateľské meno | Heslo | Rola | Oprávnenia |
 |---|---|---|---|
 | admin | admin123 | admin | všetko + správa používateľov |
-| curator | curator123 | curator | správa hier, žánrov a recenzií |
-| user | user1234 | user | prezeranie katalógu |
+| curator | curator123 | curator | správa hier, žánrov, platforiem a mazanie recenzií |
+| user | user1234 | user | prezeranie katalógu, vlastné hodnotenia a recenzie |
 
-Návštevník bez prihlásenia môže prezerať Home a katalóg hier a môže sa zaregistrovať (nový účet dostane rolu `user`).
+Návštevník bez prihlásenia môže prezerať Home, katalóg a detail hier (aj s recenziami) a môže sa zaregistrovať (nový účet dostane rolu `user`).

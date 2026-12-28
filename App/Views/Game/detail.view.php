@@ -4,6 +4,7 @@ use App\Models\Review;
 
 /** @var \App\Models\Game $game */
 /** @var \App\Models\Genre[] $genres */
+/** @var \App\Models\Platform[] $platforms */
 /** @var \App\Models\Review[] $reviews */
 /** @var float|null $averageRating */
 /** @var \App\Models\Review|null $myReview */
@@ -56,6 +57,12 @@ $reviewCount = count($reviews);
                     <div>
                         <dt>Release date</dt>
                         <dd><?= e(date('M j, Y', strtotime($game->getReleaseDate()))) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if (!empty($platforms)) : ?>
+                    <div>
+                        <dt>Platforms</dt>
+                        <dd><?= e(implode(', ', array_map(fn($platform) => $platform->getName(), $platforms))) ?></dd>
                     </div>
                 <?php endif; ?>
                 <?php if ($game->getDeveloper()) : ?>

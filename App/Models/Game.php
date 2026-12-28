@@ -7,7 +7,8 @@ use Framework\Core\Model;
 /**
  * Hra v katalógu.
  *
- * Vzťahy: Game M:N Genre (cez spojovaciu tabuľku game_genres) a Game 1:N Review.
+ * Vzťahy: Game M:N Genre (cez spojovaciu tabuľku game_genres), Game M:N Platform (cez game_platforms)
+ * a Game 1:N Review.
  */
 class Game extends Model
 {
@@ -106,6 +107,26 @@ class Game extends Model
         );
     }
 
+
+    /**
+     * Vráti platformy hry ako objekty (na výpis ich názvov na karte a v detaile hry).
+     *
+     * Funguje rovnako ako getGenres(), len s tabuľkou game_platforms.
+     *
+     * @return Platform[] Platformy hry zoradené podľa názvu; prázdne pole, ak hra ešte nie je uložená.
+     */
+    public function getPlatforms(): array
+    {
+        if ($this->id === null) {
+            return [];
+        }
+        return Platform::getAll(
+            'id IN (SELECT platform_id FROM game_platforms WHERE game_id = ?)',
+            [$this->id],
+            'name ASC'
+        );
+    }
+
     public function setTitle(string $title): void
     {
         $this->title = $title;
@@ -141,78 +162,52 @@ class Game extends Model
         $this->added_at = $addedAt;
     }
 
+
     /**
-     * Vráti ID žánrov hry (napr. na zaškrtnutie checkboxov vo formulári alebo do data-genres v katalógu).
+     * Vráti ID žánrov hry (na zaškrtnutie checkboxov vo formulári a do data-genres v katalógu).
      *
-     * Ak hra ešte nemá ID (nie je uložená), vráti prázdne pole. Inak načíta z game_genres všetky
-     * genre_id patriace k hre a prevedie ich na celé čísla.
-     *
-     * @return int[] ID žánrov hry.
+     * @return int[] ID žánrov hry; prázdne pole, ak hra ešte nie je uložená.
      */
     public function getGenreIds(): array
     {
-        if ($this->id === null) {
-            return [];
-        }
-
-        $rows = self::executeRawSQL(
-            'SELECT genre_id FROM game_genres WHERE game_id = :game_id',
-            ['game_id' => $this->id]
-        );
-
-        return array_map(
-            fn($row) => (int)$row['genre_id'],
-            $rows
-        );
+        return $this->getRelatedIds('game_genres', 'genre_id');
     }
+
+
+    /**
+     * Vráti ID platforiem hry (na zaškrtnutie checkboxov vo formulári a do data-platforms v katalógu).
+     *
+     * @return int[] ID platforiem hry; prázdne pole, ak hra ešte nie je uložená.
+     */
+    public function getPlatformIds(): array
+    {
+        return $this->getRelatedIds('game_platforms', 'platform_id');
+    }
+
 
     /**
      * Nastaví žánre hry – nahradí všetky doterajšie väzby v game_genres novými.
      *
-     * Postup:
-     * Overí, či je hra uložená (bez ID nie je k čomu žánre priradiť).
-     * Odstráni všetky staré väzby hry.
-     * Vyčistí prijaté ID žánrov:
-     * - prevedie ich na celé čísla,
-     * - odstráni neplatné hodnoty,
-     * - odstráni duplicity.
-     * Vloží nové väzby do game_genres
-     *
-     * @param int[] $genreIds Pole ID žánrov, ktoré sa majú priradiť hre.
-     * @throws \LogicException Ak hra ešte nemá ID (t.j. nebola uložená).
+     * @param array $genreIds ID žánrov, ktoré sa majú priradiť hre (môžu prísť ako reťazce z formulára).
+     * @throws \LogicException Ak hra ešte nemá ID (nebola uložená).
      */
     public function syncGenres(array $genreIds): void
     {
-        if ($this->id === null) {
-            throw new \LogicException('Game must be saved before assigning genres.');
-        }
-
-        // Odstránenie starých prepojení
-        self::executeRawSQL(
-            'DELETE FROM game_genres WHERE game_id = :game_id',
-            ['game_id' => $this->id]
-        );
-
-        // Odstránenie duplicitných a neplatných ID
-        $genreIds = array_unique(
-            array_filter(
-                array_map('intval', $genreIds),
-                fn($id) => $id > 0
-            )
-        );
-
-        // Vytvorenie nových prepojení
-        foreach ($genreIds as $genreId) {
-            self::executeRawSQL(
-                'INSERT INTO game_genres (game_id, genre_id)
-             VALUES (:game_id, :genre_id)',
-                [
-                    'game_id' => $this->id,
-                    'genre_id' => $genreId
-                ]
-            );
-        }
+        $this->syncRelated('game_genres', 'genre_id', $genreIds);
     }
+
+
+    /**
+     * Nastaví platformy hry – nahradí všetky doterajšie väzby v game_platforms novými.
+     *
+     * @param array $platformIds ID platforiem, ktoré sa majú priradiť hre (môžu prísť ako reťazce z formulára).
+     * @throws \LogicException Ak hra ešte nemá ID (nebola uložená).
+     */
+    public function syncPlatforms(array $platformIds): void
+    {
+        $this->syncRelated('game_platforms', 'platform_id', $platformIds);
+    }
+
 
     /**
      * Vráti najlepšie hodnotené hry (podľa priemeru hodnotení z recenzií) jedným SQL dotazom.
@@ -233,5 +228,80 @@ class Game extends Model
             '(SELECT AVG(rating) FROM reviews WHERE reviews.game_id = games.id) DESC, title ASC',
             $limit
         );
+    }
+
+
+    /**
+     * Vráti ID záznamov prepojených s hrou cez spojovaciu tabuľku M:N – spoločný kód pre žánre a platformy.
+     *
+     * Názov tabuľky a stĺpca sa do SQL spája reťazcom, lebo parametre (?, :name) môžu nahradiť len hodnoty,
+     * nie názvy tabuliek a stĺpcov. Je to bezpečné len preto, že metóda je súkromná a volá sa iba s pevnými
+     * názvami z tejto triedy; nikdy jej nesmie prísť vstup od používateľa (SQL injection).
+     * ID hry ide do dotazu ako parameter :game_id.
+     *
+     * @param string $table Spojovacia tabuľka (game_genres, game_platforms).
+     * @param string $column Stĺpec s ID druhej strany väzby (genre_id, platform_id).
+     * @return int[] ID prepojených záznamov; prázdne pole, ak hra ešte nie je uložená.
+     */
+    private function getRelatedIds(string $table, string $column): array
+    {
+        if ($this->id === null) {
+            return [];
+        }
+
+        $rows = self::executeRawSQL(
+            'SELECT ' . $column . ' FROM ' . $table . ' WHERE game_id = :game_id',
+            ['game_id' => $this->id]
+        );
+
+        return array_map(
+            fn($row) => (int)$row[$column],
+            $rows
+        );
+    }
+
+
+    /**
+     * Nahradí všetky väzby hry v spojovacej tabuľke M:N novými – spoločný kód pre žánre a platformy.
+     *
+     * Postup: zmaže staré väzby hry; prijaté ID prevedie na celé čísla a vyhodí neplatné (0 a záporné)
+     * aj duplicitné; pre každé zvyšné ID vloží nový riadok. Názvy tabuľky a stĺpca sa do SQL spájajú
+     * z rovnakého dôvodu a s rovnakou podmienkou ako v getRelatedIds().
+     *
+     * @param string $table Spojovacia tabuľka (game_genres, game_platforms).
+     * @param string $column Stĺpec s ID druhej strany väzby (genre_id, platform_id).
+     * @param array $ids ID na priradenie (môžu prísť ako reťazce z formulára).
+     * @throws \LogicException Ak hra ešte nemá ID (nebola uložená) – väzbu nie je k čomu pripojiť.
+     */
+    private function syncRelated(string $table, string $column, array $ids): void
+    {
+        if ($this->id === null) {
+            throw new \LogicException('Game must be saved before updating ' . $table . '.');
+        }
+
+        // Odstránenie starých prepojení
+        self::executeRawSQL(
+            'DELETE FROM ' . $table . ' WHERE game_id = :game_id',
+            ['game_id' => $this->id]
+        );
+
+        // Odstránenie duplicitných a neplatných ID
+        $ids = array_unique(
+            array_filter(
+                array_map('intval', $ids),
+                fn($id) => $id > 0
+            )
+        );
+
+        // Vytvorenie nových prepojení
+        foreach ($ids as $relatedId) {
+            self::executeRawSQL(
+                'INSERT INTO ' . $table . ' (game_id, ' . $column . ') VALUES (:game_id, :related_id)',
+                [
+                    'game_id' => $this->id,
+                    'related_id' => $relatedId,
+                ]
+            );
+        }
     }
 }

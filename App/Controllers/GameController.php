@@ -9,6 +9,7 @@ use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 use App\Models\Genre;
+use App\Models\Platform;
 use App\Models\Review;
 use App\Configuration;
 use Framework\Http\UploadedFile;
@@ -36,6 +37,7 @@ class GameController extends BaseController
         return $this->html([
             'games' => Game::getAll(),
             'genres' => Genre::getAll(),
+            'platforms' => Platform::getAll(null, [], 'name ASC'),
             'ratings' => $ratings
         ]);
     }
@@ -49,7 +51,7 @@ class GameController extends BaseController
      */
     public function add(Request $request): Response
     {
-        return $this->html($this->formData(new Game(), []));
+        return $this->html($this->formData(new Game(), [], []));
     }
 
     /**
@@ -62,7 +64,7 @@ class GameController extends BaseController
     public function edit(Request $request): Response
     {
         $game = $this->findGame($request);
-        return $this->html($this->formData($game, $game->getGenreIds()));
+        return $this->html($this->formData($game, $game->getGenreIds(), $game->getPlatformIds()));
     }
 
     /**
@@ -70,7 +72,8 @@ class GameController extends BaseController
      *
      * Hodnoty najprv upraví (orezanie medzier, prázdne nepovinné polia na null) a skontroluje na serveri.
      * Pri chybách znova zobrazí formulár s chybami pri poliach a so zadanými hodnotami. Dôležité je poradie
-     * ukladania: najprv hra, pretože až po jej uložení má ID potrebné na záznamy v game_genres.
+     * ukladania: najprv hra, pretože až po jej uložení má ID potrebné na záznamy v game_genres
+     * a game_platforms.
      *
      * @param Request $request HTTP požiadavka s údajmi z formulára.
      * @return Response Formulár s chybami, alebo presmerovanie na správu hier.
@@ -104,10 +107,13 @@ class GameController extends BaseController
 
         $cover = $request->file('cover');
 
-        $errors = $this->gameErrors($game, $genreIds, $cover);
+        $platformIds = $request->post('platforms') ?? [];
+        $platformIds = is_array($platformIds) ? array_map('intval', $platformIds) : [];
+
+        $errors = $this->gameErrors($game, $genreIds, $platformIds, $cover);
         if (!empty($errors)) {
             return $this->html(
-                $this->formData($game, $genreIds, $errors),
+                $this->formData($game, $genreIds, $platformIds, $errors),
                 $game->getId() === null ? 'add' : 'edit'
             );
         }
@@ -124,6 +130,7 @@ class GameController extends BaseController
 
         $game->save();
         $game->syncGenres($genreIds);
+        $game->syncPlatforms($platformIds);
 
         if ($oldCover !== null && $oldCover !== $game->getCoverImage()) {
             $this->deleteCover($oldCover);
@@ -137,15 +144,22 @@ class GameController extends BaseController
      *
      * @param Game $game Nová alebo upravovaná hra.
      * @param int[] $selectedGenreIds ID žánrov, ktoré majú byť zaškrtnuté.
+     * @param int[] $selectedPlatformIds ID platforiem, ktoré majú byť zaškrtnuté.
      * @param array<string, string> $errors Chyby z kontroly formulára (kľúč = názov poľa).
      * @return array<string, mixed> Dáta pre pohľady Game/add a Game/edit.
      */
-    private function formData(Game $game, array $selectedGenreIds, array $errors = []): array
-    {
+    private function formData(
+        Game $game,
+        array $selectedGenreIds,
+        array $selectedPlatformIds,
+        array $errors = []
+    ): array {
         return [
             'game' => $game,
             'genres' => Genre::getAll(),
             'selectedGenreIds' => $selectedGenreIds,
+            'platforms' => Platform::getAll(null, [], 'name ASC'),
+            'selectedPlatformIds' => $selectedPlatformIds,
             'ratings' => Review::getRatingSummaries(),   // náhľad karty pri úprave
             'errors' => $errors,
         ];
@@ -154,14 +168,16 @@ class GameController extends BaseController
     /**
      * Skontroluje údaje hry na serveri (hodnoty sú už upravené v objekte $game).
      *
-     * Pre každé pole vráti najviac jednu chybu. Kontrola žánrov zachytí podstrčené ID neexistujúceho žánru,
-     * ktoré by inak skončilo chybou cudzieho kľúča v databáze (chyba 500).
+     * Pre každé pole vráti najviac jednu chybu. Kontrola žánrov a platforiem zachytí podstrčené ID, ktoré
+     * v databáze neexistuje a inak by skončilo chybou cudzieho kľúča v databáze (chyba 500).
      *
      * @param Game $game Hra s hodnotami z formulára.
      * @param int[] $genreIds ID vybraných žánrov.
+     * @param int[] $platformIds ID vybraných platforiem.
+     * @param UploadedFile|null $cover Nahraný cover (aj keď používateľ súbor nevybral – vtedy UPLOAD_ERR_NO_FILE).
      * @return array<string, string> Chyby, kde kľúč je názov poľa; prázdne pole = bez chýb.
      */
-    private function gameErrors(Game $game, array $genreIds, ?UploadedFile $cover): array
+    private function gameErrors(Game $game, array $genreIds, array $platformIds, ?UploadedFile $cover): array
     {
         $errors = [];
 
@@ -195,6 +211,11 @@ class GameController extends BaseController
         $validIds = array_map(fn(Genre $genre) => $genre->getId(), Genre::getAll());
         if (!empty(array_diff($genreIds, $validIds))) {
             $errors['genres'] = 'Some of the selected genres do not exist.';
+        }
+
+        $validPlatformIds = array_map(fn(Platform $platform) => $platform->getId(), Platform::getAll());
+        if (!empty(array_diff($platformIds, $validPlatformIds))) {
+            $errors['platforms'] = 'Some of the selected platforms do not exist.';
         }
 
         // UPLOAD_ERR_NO_FILE = súbor nebol vybraný – cover je nepovinný (pri úprave ostane pôvodný)
@@ -358,6 +379,7 @@ class GameController extends BaseController
         return [
             'game' => $game,
             'genres' => $game->getGenres(),
+            'platforms' => $game->getPlatforms(),
             'reviews' => $reviews,
             'myReview' => $myReview,
             'averageRating' => $averageRating,

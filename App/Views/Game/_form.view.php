@@ -5,6 +5,8 @@
  * @var \App\Models\Game $game Nová (prázdna) alebo upravovaná hra.
  * @var \App\Models\Genre[] $genres Všetky žánre na výber.
  * @var int[] $selectedGenreIds ID žánrov, ktoré majú byť zaškrtnuté.
+ * @var \App\Models\Platform[] $platforms Všetky platformy na výber.
+ * @var int[] $selectedPlatformIds ID platforiem, ktoré majú byť zaškrtnuté.
  * @var array<string, string> $errors Chyby z kontroly na serveri (kľúč = názov poľa).
  * @var \Framework\Support\LinkGenerator $link
  */
@@ -79,21 +81,41 @@ $maxDescription = \App\Models\Game::MAX_DESCRIPTION_LENGTH;
         <?php endif; ?>
     </div>
 
-    <div class="form-field">
-        <label>Genres</label>
-        <div class="genre-checkboxes">
-            <?php foreach ($genres as $genre) : ?>
-                <label>
-                    <?php // Ak hra žáner už má, checkbox sa zobrazí zaškrtnutý. ?>
-                    <input type="checkbox" name="genres[]" value="<?= $genre->getId() ?>"
-                        <?= in_array($genre->getId(), $selectedGenreIds, true) ? 'checked' : '' ?>>
-                    <span><?= e($genre->getName()) ?></span>
-                </label>
-            <?php endforeach; ?>
+    <?php // Žánre a platformy sú vedľa seba (na úzkej obrazovke pod sebou), pozri .form-columns v CSS. ?>
+    <div class="form-columns">
+        <div class="form-field">
+            <label>Genres</label>
+            <div class="checkbox-list">
+                <?php foreach ($genres as $genre) : ?>
+                    <label>
+                        <?php // Ak hra žáner už má, checkbox sa zobrazí zaškrtnutý. ?>
+                        <input type="checkbox" name="genres[]" value="<?= $genre->getId() ?>"
+                            <?= in_array($genre->getId(), $selectedGenreIds, true) ? 'checked' : '' ?>>
+                        <span><?= e($genre->getName()) ?></span>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+            <?php if (isset($errors['genres'])) : ?>
+                <p class="field-error"><?= e($errors['genres']) ?></p>
+            <?php endif; ?>
         </div>
-        <?php if (isset($errors['genres'])) : ?>
-            <p class="field-error"><?= e($errors['genres']) ?></p>
-        <?php endif; ?>
+
+        <div class="form-field">
+            <label>Platforms</label>
+            <div class="checkbox-list">
+                <?php foreach ($platforms as $platform) : ?>
+                    <label>
+                        <?php // Ak hra platformu už má, checkbox sa zobrazí zaškrtnutý. ?>
+                        <input type="checkbox" name="platforms[]" value="<?= $platform->getId() ?>"
+                            <?= in_array($platform->getId(), $selectedPlatformIds, true) ? 'checked' : '' ?>>
+                        <span><?= e($platform->getName()) ?></span>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+            <?php if (isset($errors['platforms'])) : ?>
+                <p class="field-error"><?= e($errors['platforms']) ?></p>
+            <?php endif; ?>
+        </div>
     </div>
 
     <div class="form-actions">
