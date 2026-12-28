@@ -21,11 +21,6 @@ use Framework\Http\Responses\Response;
 class AuthController extends BaseController
 {
     /**
-     * Minimálna dĺžka hesla pri registrácii.
-     */
-    private const MIN_PASSWORD_LENGTH = 8;
-
-    /**
      * Redirects to the login page.
      *
      * This action serves as the default landing point for the authentication section of the application, directing
@@ -138,7 +133,7 @@ class AuthController extends BaseController
 
         if ($username === '') {
             $errors['username'] = 'Username is required.';
-        } elseif (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $username)) {
+        } elseif (!preg_match('/^' . User::USERNAME_PATTERN . '$/', $username)) {
             // ^ a $ = začiatok a koniec reťazca, [...] = povolené znaky, {3,50} = počet znakov
             $errors['username'] = 'Username must have 3–50 characters: letters, digits, dot, underscore or hyphen.';
         } elseif (User::findByUsername($username) !== null) {
@@ -147,8 +142,8 @@ class AuthController extends BaseController
 
         if ($email === '') {
             $errors['email'] = 'Email is required.';
-        } elseif (mb_strlen($email) > 100) {
-            $errors['email'] = 'Email must not exceed 100 characters.';
+        } elseif (mb_strlen($email) > User::EMAIL_MAX_LENGTH) {
+            $errors['email'] = 'Email must not exceed ' . User::EMAIL_MAX_LENGTH . ' characters.';
         } elseif (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             $errors['email'] = 'Invalid email format.';
         } elseif (User::findByEmail($email) !== null) {
@@ -157,8 +152,8 @@ class AuthController extends BaseController
 
         if ($password === '') {
             $errors['password'] = 'Password is required.';
-        } elseif (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
-            $errors['password'] = 'Password must be at least ' . self::MIN_PASSWORD_LENGTH . ' characters long.';
+        } elseif (mb_strlen($password) < User::MIN_PASSWORD_LENGTH) {
+            $errors['password'] = 'Password must be at least ' . User::MIN_PASSWORD_LENGTH . ' characters long.';
         }
 
         if ($passwordConfirm !== $password) {

@@ -7,6 +7,17 @@ use Framework\Core\Model;
 
 class User extends Model implements IIdentity
 {
+    /** Povolené znaky a dĺžka používateľského mena – používa server (preg_match) aj formulár (pattern). */
+    public const USERNAME_PATTERN = '[A-Za-z0-9._\-]{3,50}';
+
+    /** Najväčšia dĺžka používateľského mena (stĺpec VARCHAR(50)). */
+    public const USERNAME_MAX_LENGTH = 50;
+
+    /** Najväčšia dĺžka e-mailu (stĺpec VARCHAR(100)). */
+    public const EMAIL_MAX_LENGTH = 100;
+
+    /** Minimálna dĺžka hesla. */
+    public const MIN_PASSWORD_LENGTH = 6;
     public const ROLES = ['user', 'curator', 'admin'];
     protected static ?string $tableName = 'users';
     protected static ?array $fillable = ['username', 'email'];
