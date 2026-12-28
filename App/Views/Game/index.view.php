@@ -82,7 +82,7 @@
                     <?php require __DIR__ . '/_card.view.php'; ?>
                 <?php endforeach; ?>
             </div>
-            <p class="catalog-empty" hidden>No games match your search or filters.</p>
+            <p class="empty-state" hidden>No games match your search or filters.</p>
             <!--            <nav class="pagination" aria-label="Catalog pagination">-->
             <!-- tieto boli zakomentovane aj predtym-->
             <!--          <span class="pagination-status">Page 1 of 6</span>-->

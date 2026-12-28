@@ -4,7 +4,7 @@
 /** @var \Framework\Support\LinkGenerator $link */
 ?>
 
-<main id="main-content" class="page-shell manage-page">
+<main id="main-content" class="page-shell">
     <section class="section-block" aria-labelledby="manage-games-title">
         <div class="section-heading">
             <div>
@@ -28,20 +28,20 @@
                 </div>
             </div>
 
-            <div style="border-top: 1px solid var(--line);">
+            <div class="manage-list">
                 <?php foreach ($games as $game) : ?>
-                    <div class="manage-row" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 0; border-bottom: 1px solid var(--line);">
-                        <div style="min-width: 0;">
-                            <h3 style="margin: 0 0 4px; font-size: 1rem;">
+                    <div class="manage-row">
+                        <div class="manage-row-info">
+                            <h3>
                                 <?= htmlspecialchars($game->getTitle(), ENT_QUOTES, 'UTF-8') ?>
                             </h3>
                             <?php if ($game->getDeveloper()) : ?>
-                                <p class="game-meta" style="margin: 0;">
+                                <p class="game-meta">
                                     <?= htmlspecialchars($game->getDeveloper(), ENT_QUOTES, 'UTF-8') ?>
                                 </p>
                             <?php endif; ?>
                         </div>
-                        <div style="display: flex; flex-shrink: 0; gap: 8px;">
+                        <div class="manage-row-actions">
                             <a class="button button-outline button-small"
                                href="<?= $link->url('game.edit', ['id' => $game->getId()]) ?>">Edit</a>
                             <form class="delete-form" method="post" action="<?= $link->url('game.delete') ?>"

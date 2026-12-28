@@ -14,7 +14,7 @@
             </div>
         </div>
 
-        <div class="game-form-panel">
+        <div class="form-panel">
             <?php require __DIR__ . '/_form.view.php'; ?>
         </div>
     </section>

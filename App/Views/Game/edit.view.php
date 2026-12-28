@@ -15,7 +15,7 @@
             </div>
         </div>
 
-        <div class="game-form-panel">
+        <div class="form-panel">
             <div class="edit-game-preview">
                 <?php require __DIR__ . '/_card.view.php'; ?>
             </div>

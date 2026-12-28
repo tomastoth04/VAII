@@ -33,7 +33,7 @@ class GameCatalog {
 
         this.grid = root.querySelector('.catalog-game-grid');
 
-        this.emptyMessage = root.querySelector('.catalog-empty');
+        this.emptyMessage = root.querySelector('.empty-state');
 
         this.bindEvents();
         this.update();

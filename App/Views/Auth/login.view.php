@@ -6,25 +6,25 @@
 ?>
 
 <main id="main-content" class="page-shell">
-    <section class="game-form-panel auth-panel" aria-labelledby="login-title">
+    <section class="form-panel auth-panel" aria-labelledby="login-title">
         <h1 id="login-title">Log in</h1>
 
         <?php if (!empty($message)) : ?>
             <p class="form-error" role="alert"><?= e($message) ?></p>
         <?php endif; ?>
 
-        <form class="game-form" method="post" action="<?= $link->url('auth.login') ?>">
-            <div class="game-form-field">
+        <form class="form" method="post" action="<?= $link->url('auth.login') ?>">
+            <div class="form-field">
                 <label for="username">Username</label>
                 <input type="text" id="username" name="username" value="<?= e($username) ?>" autocomplete="username" required <?= empty($username) ? 'autofocus' : '' ?>>
             </div>
 
-            <div class="game-form-field">
+            <div class="form-field">
                 <label for="password">Password</label>
                 <input type="password" id="password" name="password" autocomplete="current-password" required <?= !empty($username) ? 'autofocus' : '' ?>>
             </div>
 
-            <div class="game-form-actions">
+            <div class="form-actions">
                 <button type="submit" name="submit" class="button button-primary">Log in</button>
             </div>
         </form>

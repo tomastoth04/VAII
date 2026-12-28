@@ -11,11 +11,11 @@ use App\Models\User;
 ?>
 
 <main id="main-content" class="page-shell">
-    <section class="game-form-panel auth-panel" aria-labelledby="register-title">
+    <section class="form-panel auth-panel" aria-labelledby="register-title">
         <h1 id="register-title">Create Account</h1>
 
-        <form class="game-form" method="post" action="<?= $link->url('auth.register') ?>">
-            <div class="game-form-field">
+        <form class="form" method="post" action="<?= $link->url('auth.register') ?>">
+            <div class="form-field">
                 <label for="username">Username *</label>
                 <input type="text" id="username" name="username" value="<?= e($username) ?>"
                        autocomplete="username" required autofocus
@@ -31,7 +31,7 @@ use App\Models\User;
                 endif; ?>
             </div>
 
-            <div class="game-form-field">
+            <div class="form-field">
                 <label for="email">Email *</label>
                 <input type="email" id="email" name="email" value="<?= e($email) ?>"
                        autocomplete="email" required maxlength="<?= User::EMAIL_MAX_LENGTH ?>">
@@ -44,7 +44,7 @@ use App\Models\User;
 
             <?php
             // Heslá do formulára nikdy nevraciame (žiadny value). ?>
-            <div class="game-form-field">
+            <div class="form-field">
                 <label for="password">Password *</label>
                 <input type="password" id="password" name="password" autocomplete="new-password" required
                        minlength="<?= User::MIN_PASSWORD_LENGTH ?>">
@@ -55,9 +55,10 @@ use App\Models\User;
                 endif; ?>
             </div>
 
-            <div class="game-form-field">
+            <div class="form-field">
                 <label for="password_confirm">Confirm Password *</label>
-                <input type="password" id="password_confirm" name="password_confirm" autocomplete="new-password" required
+                <input type="password" id="password_confirm" name="password_confirm" autocomplete="new-password"
+                       required
                        minlength="<?= User::MIN_PASSWORD_LENGTH ?>">
                 <?php
                 if (isset($errors['password_confirm'])) : ?>
@@ -66,7 +67,7 @@ use App\Models\User;
                 endif; ?>
             </div>
 
-            <div class="game-form-actions">
+            <div class="form-actions">
                 <button type="submit" name="submit" class="button button-primary">Register</button>
             </div>
         </form>

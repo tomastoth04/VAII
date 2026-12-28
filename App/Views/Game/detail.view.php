@@ -86,11 +86,11 @@ $reviewCount = count($reviews);
 
         <?php if ($user->isLoggedIn()) : ?>
             <?php // Formulár neposiela ID recenzie – server si nájde recenziu prihláseného používateľa sám. ?>
-            <form class="review-form game-form" method="post" action="<?= $link->url('game.saveReview') ?>">
+            <form class="review-form form" method="post" action="<?= $link->url('game.saveReview') ?>">
                 <h3 class="review-form-title"><?= $myReview !== null ? 'Your review' : 'Write a review' ?></h3>
                 <input type="hidden" name="id" value="<?= $game->getId() ?>">
 
-                <div class="game-form-field review-rating-field">
+                <div class="form-field review-rating-field">
                     <label for="review-rating">
                         Rating <span class="rating-muted">(<?= Review::MIN_RATING ?>–<?= Review::MAX_RATING ?>)</span>
                     </label>
@@ -102,7 +102,7 @@ $reviewCount = count($reviews);
                     <?php endif; ?>
                 </div>
 
-                <div class="game-form-field">
+                <div class="form-field">
                     <label for="review-content">Review <span class="rating-muted">(optional)</span></label>
                     <textarea id="review-content" name="content" rows="4" maxlength="<?= Review::MAX_CONTENT_LENGTH ?>"
                               placeholder="What did you like or dislike?"><?= e($reviewForm['content']) ?></textarea>
@@ -111,7 +111,7 @@ $reviewCount = count($reviews);
                     <?php endif; ?>
                 </div>
 
-                <div class="game-form-actions">
+                <div class="form-actions">
                     <button type="submit" class="button button-primary">
                         <?= $myReview !== null ? 'Update review' : 'Publish review' ?>
                     </button>
@@ -124,7 +124,7 @@ $reviewCount = count($reviews);
         <?php endif; ?>
 
         <?php if (empty($reviews)) : ?>
-            <p class="review-empty">No reviews yet.</p>
+            <p class="empty-state">No reviews yet.</p>
         <?php else : ?>
             <ul class="review-list">
                 <?php foreach ($reviews as $review) : ?>

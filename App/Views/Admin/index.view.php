@@ -5,7 +5,7 @@
 /** @var \App\Models\User[] $users */
 ?>
 
-<main id="main-content" class="page-shell manage-page">
+<main id="main-content" class="page-shell">
     <section class="section-block" aria-labelledby="manage-users-title">
         <div class="section-heading">
             <div>

@@ -13,12 +13,12 @@ $maxName = \App\Models\Genre::MAX_NAME_LENGTH;
 $maxDescription = \App\Models\Genre::MAX_DESCRIPTION_LENGTH;
 ?>
 
-<form class="game-form" action="<?= $link->url('genre.save') ?>" method="post">
+<form class="form" action="<?= $link->url('genre.save') ?>" method="post">
     <?php if (!$isNew) : ?>
         <input type="hidden" name="id" value="<?= $genre->getId() ?>">
     <?php endif; ?>
 
-    <div class="game-form-field">
+    <div class="form-field">
         <label for="name">Genre name *</label>
         <input type="text" id="name" name="name"
                value="<?= e($genre->getName()) ?>"
@@ -28,7 +28,7 @@ $maxDescription = \App\Models\Genre::MAX_DESCRIPTION_LENGTH;
         <?php endif; ?>
     </div>
 
-    <div class="game-form-field">
+    <div class="form-field">
         <label for="description">Description</label>
         <textarea id="description" name="description" rows="5"
                   maxlength="<?= $maxDescription ?>"
@@ -38,7 +38,7 @@ $maxDescription = \App\Models\Genre::MAX_DESCRIPTION_LENGTH;
         <?php endif; ?>
     </div>
 
-    <div class="game-form-actions">
+    <div class="form-actions">
         <a href="<?= $link->url('genre.index') ?>" class="button button-outline">Cancel</a>
         <button type="submit" class="button button-primary"><?= $isNew ? '+ Add Genre' : 'Save changes' ?></button>
     </div>

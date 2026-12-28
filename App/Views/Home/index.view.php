@@ -24,7 +24,7 @@
             <a class="text-link" href="<?= $link->url('game.index') ?>">Browse all games <span aria-hidden="true">→</span></a>
         </div>
         <?php if (empty($recentGames)) : ?>
-            <p class="catalog-empty">No recently added games available.</p>
+            <p class="empty-state">No recently added games available.</p>
         <?php else : ?>
             <div class="game-grid home-game-grid">
             <?php foreach ($recentGames as $game) : ?>
@@ -40,7 +40,7 @@
             <a class="text-link" href="<?= $link->url('game.index') ?>">Browse all games <span aria-hidden="true">→</span></a>
         </div>
         <?php if (empty($topGames)) : ?>
-            <p class="catalog-empty">No top-rated games available.</p>
+            <p class="empty-state">No top-rated games available.</p>
         <?php else : ?>
             <div class="game-grid home-game-grid">
             <?php foreach ($topGames as $game) : ?>
