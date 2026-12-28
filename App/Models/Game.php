@@ -11,11 +11,28 @@ use Framework\Core\Model;
  */
 class Game extends Model
 {
+    /** Najväčšia dĺžka názvu, vývojára a vydavateľa (stĺpce VARCHAR(255)). */
+    public const MAX_TEXT_LENGTH = 255;
+
+    /** Najväčšia dĺžka popisu hry. */
+    public const MAX_DESCRIPTION_LENGTH = 5000;
+
+    /** Najväčšia povolená veľkosť coveru v bajtoch (2 MB). */
+    public const MAX_COVER_SIZE = 2 * 1024 * 1024;
+
+    /** Povolené typy coveru (MIME typ podľa obsahu súboru => prípona). */
+    public const COVER_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+
     protected static ?string $tableName = 'games';
 
     /** Atribúty, ktoré smie nastaviť setFromRequest() z formulára hry. */
     protected static ?array $fillable = [
-        'title', 'description', 'release_date', 'developer', 'publisher', 'added_at', 'cover_image',
+        'title',
+        'description',
+        'release_date',
+        'developer',
+        'publisher',
+        'added_at',
     ];
 
     protected ?int $id = null;

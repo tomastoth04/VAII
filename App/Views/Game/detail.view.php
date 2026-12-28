@@ -23,7 +23,7 @@ $reviewCount = count($reviews);
     <article class="game-detail" aria-labelledby="game-title">
         <div class="game-detail-cover">
             <?php if ($game->getCoverImage()) : ?>
-                <img src="<?= $link->asset('images/games/' . $game->getCoverImage()) ?>"
+                <img src="<?= $link->asset(\App\Configuration::UPLOAD_URL . $game->getCoverImage()) ?>"
                      alt="<?= e($game->getTitle()) ?> cover art">
             <?php else : ?>
                 <div class="game-detail-cover-empty" aria-hidden="true"></div>

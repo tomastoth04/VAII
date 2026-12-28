@@ -6,6 +6,9 @@ use Framework\Core\Model;
 
 class Genre extends Model
 {
+    public const MAX_NAME_LENGTH = 100;
+    public const MAX_DESCRIPTION_LENGTH = 5000;
+
     protected static ?string $tableName = 'genres';
     protected static ?array $fillable = ['name', 'description', 'added_at'];
     protected ?int $id = null;

@@ -1,6 +1,6 @@
 <?php
 /**
- * Karta hry – spoločná pre katalóg a obe sekcie na Home (vkladá sa cez require v cykle).
+ * Karta hry – spoločná pre katalóg, obe sekcie na Home a náhľad pri úprave hry (vkladá sa cez require).
  *
  * Očakáva premenné z pohľadu, ktorý ju vkladá:
  * @var \App\Models\Game $game
@@ -23,13 +23,15 @@ $genreNames = array_map(fn($genre) => $genre->getName(), $game->getGenres());
          data-rating="<?= $rating !== null ? $rating['average'] : '' ?>"
 >
     <div class="cover-wrap">
-        <?php if ($game->getCoverImage()) : ?>
-            <a href="<?= $detailUrl ?>" tabindex="-1" aria-hidden="true">
+        <a href="<?= $detailUrl ?>" tabindex="-1" aria-hidden="true">
+            <?php if ($game->getCoverImage()) : ?>
                 <img class="game-cover-image"
-                     src="<?= $link->asset('images/games/' . $game->getCoverImage()) ?>"
+                     src="<?= $link->asset(\App\Configuration::UPLOAD_URL . $game->getCoverImage()) ?>"
                      alt="<?= e($game->getTitle()) ?> cover art">
-            </a>
-        <?php endif; ?>
+            <?php else : ?>
+                <span class="game-cover-image game-cover-placeholder"></span>
+            <?php endif; ?>
+        </a>
     </div>
     <div class="game-card-info">
         <div>
