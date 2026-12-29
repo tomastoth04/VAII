@@ -39,6 +39,7 @@ $currentAction = $_GET['a'] ?? 'index';
     <script src="<?= $link->asset('js/script.js') ?>"></script>
     <script src="<?= $link->asset('js/delete.js') ?>"></script>
     <script src="<?= $link->asset('js/username-check.js') ?>"></script>
+    <script src="<?= $link->asset('js/password-match.js') ?>"></script>
     <script src="<?= $link->asset('js/role-form.js') ?>"></script>
     <script src="<?= $link->asset('js/dropdown.js') ?>"></script>
     <script src="<?= $link->asset('js/library.js') ?>"></script>
@@ -110,10 +111,17 @@ $currentAction = $_GET['a'] ?? 'index';
         </nav>
         <div class="header-actions">
             <?php if ($user->isLoggedIn()) : ?>
-                <?php // Meno zadal používateľ pri registrácii, preto ho vypisujeme cez e() (ochrana pred XSS). ?>
-                <span class="header-user">
-                    <span class="visually-hidden">Logged in as </span><?= e($user->getName()) ?>
-                </span>
+                <?php
+                // Meno zadal používateľ pri registrácii, preto ho vypisujeme cez e() (ochrana pred XSS).
+                $avatarUser = $user->getIdentity();
+                $avatarSize = 'small';
+                ?>
+                <a class="header-user" href="<?= $link->url('profile.index') ?>" title="My profile">
+                    <?php require __DIR__ . '/../Profile/_avatar.view.php'; ?>
+                    <span class="header-user-name">
+                        <span class="visually-hidden">Logged in as </span><?= e($user->getName()) ?>
+                    </span>
+                </a>
                 <a class="button button-quiet button-small" href="<?= $link->url('auth.logout') ?>">Log out</a>
             <?php else : ?>
                 <a class="button button-quiet button-small" href="<?= $link->url('auth.login') ?>">Log in</a>
@@ -122,7 +130,8 @@ $currentAction = $_GET['a'] ?? 'index';
         </div>
     </div>
 </header>
-<div class="container-fluid mt-3">
+<?php // site-content zaberie voľné miesto, aby pätička bola pri krátkej stránke dole (pozri style.css). ?>
+<div class="site-content container-fluid mt-3">
     <div class="web-content">
         <?= $contentHTML ?>
     </div>

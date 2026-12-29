@@ -1,3 +1,3 @@
-# Covery nahrané cez aplikáciu (cover-<náhodné>.jpg) nepatria do gitu.
-# Ukážkové covery k dátam z dumpu databázy (napr. cyberpunk.jpg) v gite sú.
 cover-*
+screenshot-*
+avatar-*

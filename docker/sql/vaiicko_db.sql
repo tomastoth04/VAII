@@ -143,15 +143,15 @@ CREATE TABLE `user_games` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `user_games` (`user_id`, `game_id`, `status`, `hours_played`) VALUES
-  (3, 5, 'completed', 120),   -- user: The Witcher 3
-  (3, 3, 'playing', 25),      -- user: Hades II
-  (3, 7, 'backlog', NULL),    -- user: Kingdom Come: Deliverance II
-  (3, 4, 'abandoned', 6),     -- user: Far Cry 3
-  (3, 2, 'wishlist', NULL),   -- user: Silent Hill: Townfall
-  (3, 1, 'wishlist', NULL),   -- user: Cyberpunk 2077
-  (2, 8, 'completed', 80),    -- curator: Red Dead Redemption 2
-  (2, 6, 'playing', 12),      -- curator: Metro Exodus
-  (2, 9, 'wishlist', NULL);   -- curator: God of War Ragnarök
+  (3, 5, 'completed', 120),
+  (3, 3, 'playing', 25),
+  (3, 7, 'backlog', NULL),
+  (3, 4, 'abandoned', 6),
+  (3, 2, 'wishlist', NULL),
+  (3, 1, 'wishlist', NULL),
+  (2, 8, 'completed', 80),
+  (2, 6, 'playing', 12),
+  (2, 9, 'wishlist', NULL);
 
 DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
@@ -161,15 +161,28 @@ CREATE TABLE `users` (
   `password_hash` varchar(255) NOT NULL,
   `role` enum('admin','curator','user') NOT NULL DEFAULT 'user',
   `created_at` date NOT NULL DEFAULT current_timestamp(),
+  `avatar` varchar(255) DEFAULT NULL,
+  `favorite_game_id` int(11) DEFAULT NULL,
+  `favorite_genre_id` int(11) DEFAULT NULL,
+  `favorite_platform_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `username` (`username`),
-  UNIQUE KEY `email` (`email`)
+  UNIQUE KEY `email` (`email`),
+  KEY `favorite_game_id` (`favorite_game_id`),
+  KEY `favorite_genre_id` (`favorite_genre_id`),
+  KEY `favorite_platform_id` (`favorite_platform_id`),
+  FOREIGN KEY (`favorite_game_id`) REFERENCES `games` (`id`) ON DELETE SET NULL,
+  FOREIGN KEY (`favorite_genre_id`) REFERENCES `genres` (`id`) ON DELETE SET NULL,
+  FOREIGN KEY (`favorite_platform_id`) REFERENCES `platforms` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `users` (`id`, `username`, `email`, `password_hash`, `role`, `created_at`) VALUES
 (1,	'admin',	'admin@example.com',	'$2y$12$S7JLKdXGQ8WuQDHx8OrQjO5qbCljoWK23rvXrATAMZcF2/BVwPIp6',	'admin',	'2026-12-04'),
 (2,	'curator',	'curator@example.com',	'$2y$12$M59T0D0r7Nml7CQrCM92HO1YWTBPNOjJaTYAftTlenesWm1ejEG36',	'curator',	'2026-12-04'),
 (3,	'user',	'user@example.com',	'$2y$12$leJvkc9DH11NTPlFJ/GeROQF81dkOcTdr8o.pHDPEiGs3dzcz9RG2',	'user',	'2026-12-04');
+
+UPDATE `users` SET `favorite_game_id` = 5, `favorite_genre_id` = 3, `favorite_platform_id` = 1 WHERE `id` = 3;
+UPDATE `users` SET `favorite_game_id` = 8, `favorite_genre_id` = 2, `favorite_platform_id` = 2 WHERE `id` = 2;
 
 DROP TABLE IF EXISTS `reviews`;
 CREATE TABLE `reviews`
@@ -202,5 +215,21 @@ INSERT INTO `reviews` (`id`, `game_id`, `user_id`, `rating`, `content`, `created
 (11, 9, 1,  9, 'Spectacular action and a very personal story about Kratos and Atreus.', '2026-12-03'),
 (12, 4, 2,  7, 'Vaas alone makes it worth playing. The island is fun to explore, even if the formula feels familiar today.', '2026-12-05'),
 (13, 2, 3,  6, 'Creepy atmosphere and good sound design, but the puzzles get repetitive.', '2026-12-10');
+
+DROP TABLE IF EXISTS `game_images`;
+CREATE TABLE `game_images`
+(
+    `id` int(11) NOT NULL AUTO_INCREMENT,
+    `game_id` int(11) NOT NULL,
+    `user_id` int(11) NOT NULL,
+    `file_name` varchar(255) NOT NULL,
+    `description` varchar(255) DEFAULT NULL,
+    `uploaded_at` date NOT NULL DEFAULT current_timestamp(),
+    PRIMARY KEY (`id`),
+    KEY `game_id` (`game_id`),
+    KEY `user_id` (`user_id`),
+    FOREIGN KEY (`game_id`) REFERENCES `games` (`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- 2026-12-04 10:25:31 UTC

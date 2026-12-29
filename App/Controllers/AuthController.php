@@ -39,6 +39,7 @@ class AuthController extends BaseController
      * This action handles user login attempts. If the login form is submitted, it attempts to authenticate the user
      * with the provided credentials. Upon successful login, the user is redirected to the home page.
      * If authentication fails, an error message is displayed on the login page.
+     * An already logged-in user is redirected to the home page.
      *
      * @return Response The response object which can either redirect on success or render the login view with
      *                  an error message on failure.
@@ -46,6 +47,11 @@ class AuthController extends BaseController
      */
     public function login(Request $request): Response
     {
+        // Prihlásený používateľ sa nemá prihlasovať ani registrovať znova – pošleme ho na Home.
+        if ($this->user->isLoggedIn()) {
+            return $this->redirect($this->url('home.index'));
+        }
+
         $logged = null;
         $username = '';
         if ($request->isPost() && $request->hasValue('submit')) {
@@ -78,12 +84,17 @@ class AuthController extends BaseController
      *
      * GET zobrazí prázdny formulár. POST skontroluje vstupy – pri chybách znova zobrazí formulár s chybami
      * pri jednotlivých poliach a s vyplneným menom a e-mailom. Ak sú vstupy v poriadku, vytvorí nového
-     * používateľa a presmeruje na prihlásenie.
+     * používateľa a presmeruje na prihlásenie. Už prihláseného používateľa presmeruje na Home.
      *
      * @return Response Formulár (prípadne s chybami), alebo presmerovanie po úspešnej registrácii.
      */
     public function register(Request $request): Response
     {
+        // Prihlásený používateľ sa nemá prihlasovať ani registrovať znova – pošleme ho na Home.
+        if ($this->user->isLoggedIn()) {
+            return $this->redirect($this->url('home.index'));
+        }
+
         $errors = [];
         $username = '';
         $email = '';

@@ -18,11 +18,8 @@ class Game extends Model
     /** Najväčšia dĺžka popisu hry. */
     public const MAX_DESCRIPTION_LENGTH = 5000;
 
-    /** Najväčšia povolená veľkosť coveru v bajtoch (2 MB). */
-    public const MAX_COVER_SIZE = 2 * 1024 * 1024;
-
-    /** Povolené typy coveru (MIME typ podľa obsahu súboru => prípona). */
-    public const COVER_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    /** Začiatok názvu coverov nahraných cez aplikáciu (cover-….jpg). Typ a veľkosť kontroluje ImageUpload. */
+    public const COVER_FILE_PREFIX = 'cover';
 
     protected static ?string $tableName = 'games';
 

@@ -1,5 +1,7 @@
 <?php
 
+use App\Helpers\ImageUpload;
+use App\Models\GameImage;
 use App\Models\Review;
 use App\Models\UserGame;
 
@@ -14,8 +16,13 @@ use App\Models\UserGame;
 /** @var \Framework\Auth\AppUser $user */
 /** @var \Framework\Support\LinkGenerator $link */
 /** @var \App\Models\UserGame|null $libraryEntry */
+/** @var string $tab Aktívna záložka pod detailom: "reviews" alebo "screenshots". */
+/** @var \App\Models\GameImage[] $screenshots */
+/** @var array<string, string> $screenshotErrors */
+/** @var string $screenshotDescription */
 
 $reviewCount = count($reviews);
+$isScreenshotsTab = $tab === 'screenshots';
 // Pri hre, ktorú používateľ ešte nemá, je vo výbere predvolený stav Backlog.
 $selectedStatus = $libraryEntry?->getStatus() ?? 'backlog';
 ?>
@@ -141,102 +148,136 @@ $selectedStatus = $libraryEntry?->getStatus() ?? 'backlog';
                     </form>
                 <?php else : ?>
                     <p class="review-login">
-                        <a href="<?= $link->url('auth.login') ?>">Log in</a> to add this game to your library or wishlist.
+                        <a href="<?= $link->url('auth.login') ?>">Log in</a>
+                        to add this game to your library or wishlist.
                     </p>
                 <?php endif; ?>
             </section>
         </div>
     </article>
 
-    <section id="reviews" class="section-block" aria-labelledby="reviews-title">
-        <h2 id="reviews-title" class="reviews-title">
-            Reviews <span class="rating-muted">(<?= $reviewCount ?>)</span>
-        </h2>
+    <?php
+    // Záložky sú odkazy (&tab=…) – každá má vlastnú adresu a funguje aj bez JavaScriptu.
+    // id sekcie je názov aktívnej záložky, takže presmerovania s #reviews aj #screenshots skončia pri záložkách.
+    ?>
+    <section id="<?= $isScreenshotsTab ? 'screenshots' : 'reviews' ?>" class="section-block tabs-section">
+        <nav class="tabs" aria-label="Reviews and screenshots">
+            <a class="tab <?= $isScreenshotsTab ? '' : 'active' ?>"
+               href="<?= $link->url('game.detail', ['id' => $game->getId()]) ?>#reviews"
+                <?= $isScreenshotsTab ? '' : 'aria-current="page"' ?>>
+                Reviews <span class="tab-count"><?= $reviewCount ?></span>
+            </a>
+            <a class="tab <?= $isScreenshotsTab ? 'active' : '' ?>"
+               href="<?= $link->url('game.detail', ['id' => $game->getId(), 'tab' => 'screenshots']) ?>#screenshots"
+                <?= $isScreenshotsTab ? 'aria-current="page"' : '' ?>>
+                Screenshots <span class="tab-count"><?= count($screenshots) ?></span>
+            </a>
+        </nav>
 
-        <?php if ($user->isLoggedIn()) : ?>
-            <?php // Formulár neposiela ID recenzie – server si nájde recenziu prihláseného používateľa sám. ?>
-            <form class="review-form form" method="post" action="<?= $link->url('game.saveReview') ?>">
-                <h3 class="review-form-title"><?= $myReview !== null ? 'Your review' : 'Write a review' ?></h3>
-                <input type="hidden" name="id" value="<?= $game->getId() ?>">
+        <?php if (!$isScreenshotsTab) : ?>
+            <h2 class="visually-hidden">Reviews</h2>
 
-                <div class="form-field review-rating-field">
-                    <label for="review-rating">
-                        Rating <span class="rating-muted">(<?= Review::MIN_RATING ?>–<?= Review::MAX_RATING ?>)</span>
-                    </label>
-                    <input type="number" id="review-rating" name="rating" step="1" required
-                           min="<?= Review::MIN_RATING ?>" max="<?= Review::MAX_RATING ?>"
-                           value="<?= e($reviewForm['rating']) ?>">
-                    <?php if (isset($reviewErrors['rating'])) : ?>
-                        <p class="field-error"><?= e($reviewErrors['rating']) ?></p>
-                    <?php endif; ?>
-                </div>
+            <?php if ($user->isLoggedIn()) : ?>
+                <?php // Formulár neposiela ID recenzie – server si nájde recenziu prihláseného používateľa sám. ?>
+                <form class="review-form form" method="post" action="<?= $link->url('game.saveReview') ?>">
+                    <h3 class="review-form-title"><?= $myReview !== null ? 'Your review' : 'Write a review' ?></h3>
+                    <input type="hidden" name="id" value="<?= $game->getId() ?>">
 
-                <div class="form-field">
-                    <label for="review-content">Review <span class="rating-muted">(optional)</span></label>
-                    <textarea id="review-content" name="content" rows="4" maxlength="<?= Review::MAX_CONTENT_LENGTH ?>"
-                              placeholder="What did you like or dislike?"><?= e($reviewForm['content']) ?></textarea>
-                    <?php if (isset($reviewErrors['content'])) : ?>
-                        <p class="field-error"><?= e($reviewErrors['content']) ?></p>
-                    <?php endif; ?>
-                </div>
+                    <div class="form-field review-rating-field">
+                        <label for="review-rating">
+                            Rating
+                            <span class="rating-muted">(<?= Review::MIN_RATING ?>–<?= Review::MAX_RATING ?>)</span>
+                        </label>
+                        <input type="number" id="review-rating" name="rating" step="1" required
+                               min="<?= Review::MIN_RATING ?>" max="<?= Review::MAX_RATING ?>"
+                               value="<?= e($reviewForm['rating']) ?>">
+                        <?php if (isset($reviewErrors['rating'])) : ?>
+                            <p class="field-error"><?= e($reviewErrors['rating']) ?></p>
+                        <?php endif; ?>
+                    </div>
 
-                <div class="form-actions">
-                    <button type="submit" class="button button-primary">
-                        <?= $myReview !== null ? 'Update review' : 'Publish review' ?>
-                    </button>
-                </div>
-            </form>
+                    <div class="form-field">
+                        <label for="review-content">Review <span class="rating-muted">(optional)</span></label>
+                        <textarea id="review-content" name="content" rows="4"
+                                  maxlength="<?= Review::MAX_CONTENT_LENGTH ?>"
+                                  placeholder="What did you like or dislike?"
+                        ><?= e($reviewForm['content']) ?></textarea>
+                        <?php if (isset($reviewErrors['content'])) : ?>
+                            <p class="field-error"><?= e($reviewErrors['content']) ?></p>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="button button-primary">
+                            <?= $myReview !== null ? 'Update review' : 'Publish review' ?>
+                        </button>
+                    </div>
+                </form>
+            <?php else : ?>
+                <p class="review-login">
+                    <a href="<?= $link->url('auth.login') ?>">Log in</a> to rate this game and write a review.
+                </p>
+            <?php endif; ?>
+
+            <?php if (empty($reviews)) : ?>
+                <p class="empty-state">No reviews yet.</p>
+            <?php else : ?>
+                <ul class="review-list">
+                    <?php foreach ($reviews as $review) : ?>
+                        <?php require __DIR__ . '/_review.view.php'; ?>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
         <?php else : ?>
-            <p class="review-login">
-                <a href="<?= $link->url('auth.login') ?>">Log in</a> to rate this game and write a review.
-            </p>
-        <?php endif; ?>
+            <h2 class="visually-hidden">Screenshots</h2>
 
-        <?php if (empty($reviews)) : ?>
-            <p class="empty-state">No reviews yet.</p>
-        <?php else : ?>
-            <ul class="review-list">
-                <?php foreach ($reviews as $review) : ?>
-                    <?php $authorName = $review->getAuthor()?->getUsername() ?? 'Unknown user'; ?>
-                    <li>
-                        <article class="review">
-                            <header class="review-header">
-                                <?php // Kruh s prvým písmenom mena autora (namiesto profilovej fotky). ?>
-                                <span class="review-avatar" aria-hidden="true">
-                                    <?= e(mb_strtoupper(mb_substr($authorName, 0, 1))) ?>
-                                </span>
-                                <div class="review-meta">
-                                    <span class="review-author"><?= e($authorName) ?></span>
-                                    <time class="review-date" datetime="<?= e($review->getCreatedAt()) ?>">
-                                        <?= e(date('M j, Y', strtotime($review->getCreatedAt()))) ?>
-                                    </time>
-                                </div>
-                                <span class="review-score">
-                                    <span aria-hidden="true">★</span> <?= $review->getRating() ?>
-                                    <span class="rating-muted">/ 10</span>
-                                </span>
-                            </header>
+            <?php if ($user->isLoggedIn()) : ?>
+                <form class="review-form form" method="post" action="<?= $link->url('game.uploadScreenshot') ?>"
+                      enctype="multipart/form-data">
+                    <h3 class="review-form-title">Upload a screenshot</h3>
+                    <input type="hidden" name="id" value="<?= $game->getId() ?>">
 
-                            <?php if ($review->getContent()) : ?>
-                                <p class="review-content"><?= nl2br(e($review->getContent())) ?></p>
-                            <?php else : ?>
-                                <p class="review-content rating-muted">Rated without a written review.</p>
-                            <?php endif; ?>
+                    <div class="form-field">
+                        <label for="screenshot-file">Image *</label>
+                        <input type="file" id="screenshot-file" name="screenshot" required
+                               accept="<?= e(implode(',', array_keys(ImageUpload::TYPES))) ?>">
+                        <p>JPG, PNG or WebP, at most <?= ImageUpload::MAX_SIZE / 1024 / 1024 ?> MB.</p>
+                        <?php if (isset($screenshotErrors['screenshot'])) : ?>
+                            <p class="field-error"><?= e($screenshotErrors['screenshot']) ?></p>
+                        <?php endif; ?>
+                    </div>
 
-                            <?php // Tlačidlo je len pre pohodlie – skutočná kontrola je v deleteReview(). ?>
-                            <?php if ($user->isLoggedIn() && $review->canBeDeletedBy($user->getIdentity())) : ?>
-                                <form class="review-actions" method="post"
-                                      action="<?= $link->url('game.deleteReview') ?>">
-                                    <input type="hidden" name="review_id" value="<?= $review->getId() ?>">
-                                    <button type="submit" class="button button-quiet button-small review-delete">
-                                        Delete review
-                                    </button>
-                                </form>
-                            <?php endif; ?>
-                        </article>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
+                    <div class="form-field">
+                        <label for="screenshot-description">
+                            Description <span class="rating-muted">(optional)</span>
+                        </label>
+                        <input type="text" id="screenshot-description" name="description"
+                               maxlength="<?= GameImage::MAX_DESCRIPTION_LENGTH ?>"
+                               placeholder="What is in the screenshot?" value="<?= e($screenshotDescription) ?>">
+                        <?php if (isset($screenshotErrors['description'])) : ?>
+                            <p class="field-error"><?= e($screenshotErrors['description']) ?></p>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="button button-primary">Upload</button>
+                    </div>
+                </form>
+            <?php else : ?>
+                <p class="review-login">
+                    <a href="<?= $link->url('auth.login') ?>">Log in</a> to upload screenshots of this game.
+                </p>
+            <?php endif; ?>
+
+            <?php if (empty($screenshots)) : ?>
+                <p class="empty-state">No screenshots yet.</p>
+            <?php else : ?>
+                <ul class="screenshot-grid">
+                    <?php foreach ($screenshots as $screenshot) : ?>
+                        <?php require __DIR__ . '/_screenshot.view.php'; ?>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
         <?php endif; ?>
     </section>
 </main>

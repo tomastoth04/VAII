@@ -26,14 +26,14 @@ $statusCounts = array_count_values(array_map(fn(UserGame $entry) => $entry->getS
             </div>
         </div>
 
-        <nav class="library-tabs" aria-label="My Library sections">
-            <a class="library-tab <?= $isWishlist ? '' : 'active' ?>" href="<?= $link->url('library.index') ?>"
+        <nav class="tabs" aria-label="My Library sections">
+            <a class="tab <?= $isWishlist ? '' : 'active' ?>" href="<?= $link->url('library.index') ?>"
                 <?= $isWishlist ? '' : 'aria-current="page"' ?>>
-                Library <span class="library-tab-count"><?= $libraryCount ?></span>
+                Library <span class="tab-count"><?= $libraryCount ?></span>
             </a>
-            <a class="library-tab <?= $isWishlist ? 'active' : '' ?>" href="<?= $link->url('library.wishlist') ?>"
+            <a class="tab <?= $isWishlist ? 'active' : '' ?>" href="<?= $link->url('library.wishlist') ?>"
                 <?= $isWishlist ? 'aria-current="page"' : '' ?>>
-                Wishlist <span class="library-tab-count"><?= $wishlistCount ?></span>
+                Wishlist <span class="tab-count"><?= $wishlistCount ?></span>
             </a>
         </nav>
 
@@ -41,12 +41,12 @@ $statusCounts = array_count_values(array_map(fn(UserGame $entry) => $entry->getS
             <?php // Filter je skrytý (hidden), kým ho nezapne JavaScript – bez JS by tlačidlá nič nerobili. ?>
             <div class="status-filter" role="group" aria-label="Filter by status" hidden>
                 <button type="button" class="status-filter-button active" data-status="">
-                    All <span class="library-tab-count"><?= count($entries) ?></span>
+                    All <span class="tab-count"><?= count($entries) ?></span>
                 </button>
                 <?php foreach (UserGame::STATUSES as $status => $label) : ?>
                     <?php if ($status !== UserGame::WISHLIST) : ?>
                         <button type="button" class="status-filter-button" data-status="<?= e($status) ?>">
-                            <?= e($label) ?> <span class="library-tab-count"><?= $statusCounts[$status] ?? 0 ?></span>
+                            <?= e($label) ?> <span class="tab-count"><?= $statusCounts[$status] ?? 0 ?></span>
                         </button>
                     <?php endif; ?>
                 <?php endforeach; ?>

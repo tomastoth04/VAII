@@ -114,6 +114,18 @@ class Review extends Model
 
 
     /**
+     * Vráti hru, ku ktorej recenzia patrí (zobrazuje sa na profile autora).
+     * getOneRelated() načíta hry všetkých recenzií z toho istého výsledku getAll() jedným SQL dotazom.
+     *
+     * @return Game|null Hra, alebo null, ak neexistuje.
+     */
+    public function getGame(): ?Game
+    {
+        return $this->getOneRelated(Game::class, 'game_id');
+    }
+
+
+    /**
      * Či smie daný používateľ túto recenziu zmazať – autor recenzie, alebo moderátor (kurátor, admin).
      *
      * Pravidlo je na jednom mieste: používa ho kontrolér (skutočná ochrana) aj pohľad (či zobraziť tlačidlo).
@@ -149,6 +161,18 @@ class Review extends Model
     public static function findByGameAndUser(int $gameId, int $userId): ?Review
     {
         return self::getAll('game_id = ? AND user_id = ?', [$gameId, $userId])[0] ?? null;
+    }
+
+
+    /**
+     * Vráti recenzie používateľa (záložka Reviews na jeho profile), najnovšie hore.
+     *
+     * @param int $userId ID autora.
+     * @return Review[] Recenzie používateľa; prázdne pole, ak žiadne nenapísal.
+     */
+    public static function findForUser(int $userId): array
+    {
+        return self::getAll('user_id = ?', [$userId], 'created_at DESC, id DESC');
     }
 
 

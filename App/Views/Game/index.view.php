@@ -19,7 +19,7 @@
     <form class="catalog-toolbar" action="<?= $link->url('game.index') ?>" method="get" role="search">
         <input type="hidden" name="c" value="game">
         <label class="search-field">
-            <span class="search-icon" aria-hidden="true">⌕</span>
+            <span class="search-icon" aria-hidden="true">🔍︎</span>
             <span class="visually-hidden">Search games</span>
             <input type="search" name="q" placeholder="Search by game title..." autocomplete="off">
         </label>

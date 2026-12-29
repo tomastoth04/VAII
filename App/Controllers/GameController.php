@@ -2,8 +2,10 @@
 
 namespace App\Controllers;
 
+use App\Helpers\ImageUpload;
 use App\Helpers\Input;
 use App\Models\Game;
+use App\Models\GameImage;
 use App\Models\UserGame;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
@@ -12,7 +14,6 @@ use Framework\Http\Responses\Response;
 use App\Models\Genre;
 use App\Models\Platform;
 use App\Models\Review;
-use App\Configuration;
 use Framework\Http\UploadedFile;
 
 /**
@@ -120,9 +121,9 @@ class GameController extends BaseController
         }
 
         $oldCover = null;
-        if ($cover !== null && $cover->getError() !== UPLOAD_ERR_NO_FILE) {
-            $fileName = 'cover-' . bin2hex(random_bytes(8)) . '.' . $this->coverExtension($cover);
-            if (!$cover->store(Configuration::UPLOAD_DIR . $fileName)) {
+        if (ImageUpload::isSelected($cover)) {
+            $fileName = ImageUpload::store($cover, Game::COVER_FILE_PREFIX);
+            if ($fileName === null) {
                 throw new HttpException(500, 'Cover image could not be saved on the server.');
             }
             $oldCover = $game->getCoverImage();
@@ -134,7 +135,7 @@ class GameController extends BaseController
         $game->syncPlatforms($platformIds);
 
         if ($oldCover !== null && $oldCover !== $game->getCoverImage()) {
-            $this->deleteCover($oldCover);
+            ImageUpload::delete($oldCover, Game::COVER_FILE_PREFIX);
         }
 
         return $this->redirect($this->url('game.manage'));
@@ -219,34 +220,15 @@ class GameController extends BaseController
             $errors['platforms'] = 'Some of the selected platforms do not exist.';
         }
 
-        // UPLOAD_ERR_NO_FILE = súbor nebol vybraný – cover je nepovinný (pri úprave ostane pôvodný)
-        if ($cover !== null && $cover->getError() !== UPLOAD_ERR_NO_FILE) {
-            if ($cover->getError() === UPLOAD_ERR_INI_SIZE || $cover->getSize() > Game::MAX_COVER_SIZE) {
-                $errors['cover'] = 'Cover image must not be larger than 2 MB.';
-            } elseif (!$cover->isOk()) {
-                $errors['cover'] = 'Cover image could not be uploaded.';
-            } elseif ($this->coverExtension($cover) === null) {
-                $errors['cover'] = 'Cover image must be a JPG, PNG or WebP image.';
+        // Cover je nepovinný – keď sa nevyberie, pri úprave ostane pôvodný
+        if (ImageUpload::isSelected($cover)) {
+            $coverError = ImageUpload::error($cover, 'Cover image');
+            if ($coverError !== null) {
+                $errors['cover'] = $coverError;
             }
         }
 
         return $errors;
-    }
-
-
-    /**
-     * Zmaže súbor coveru z disku – len covery nahrané cez aplikáciu (cover-…), ukážkové covery nikdy.
-     * basename() odstráni z názvu prípadnú cestu (../), takže sa nedá zmazať nič mimo priečinka uploads.
-     */
-    private function deleteCover(?string $fileName): void
-    {
-        if ($fileName === null || !str_starts_with($fileName, 'cover-')) {
-            return;
-        }
-        $path = Configuration::UPLOAD_DIR . basename($fileName);
-        if (is_file($path)) {
-            unlink($path);
-        }
     }
 
 
@@ -280,7 +262,9 @@ class GameController extends BaseController
 
 
     /**
-     * Zmaže hru (POST: id). Recenzie a väzby na žánre sa zmažú v databáze automaticky (ON DELETE CASCADE).
+     * Zmaže hru (POST: id). Recenzie, väzby na žánre a platformy, záznamy v knižniciach a screenshoty sa zmažú
+     * v databáze automaticky (ON DELETE CASCADE). Súbory coveru a screenshotov na disku databáza nezmaže,
+     * preto si ich názvy treba načítať ešte pred zmazaním hry a zmazať ich potom.
      *
      * Ak klient pošle hlavičku "Accept: application/json" (AJAX z public/js/delete.js), vráti JSON
      * s počtom zostávajúcich hier, inak presmeruje na správu hier (funguje aj bez JavaScriptu).
@@ -299,8 +283,12 @@ class GameController extends BaseController
 
         $game = $this->findGame($request);
         $fileName = $game->getCoverImage();
+        $screenshots = GameImage::findForGame($game->getId());
         $game->delete();
-        $this->deleteCover($fileName);
+        ImageUpload::delete($fileName, Game::COVER_FILE_PREFIX);
+        foreach ($screenshots as $screenshot) {
+            ImageUpload::delete($screenshot->getFileName(), GameImage::SCREENSHOT_FILE_PREFIX);
+        }
 
         if ($request->wantsJson()) {
             return $this->json(['deleted' => true, 'count' => Game::getCount()]);
@@ -326,8 +314,8 @@ class GameController extends BaseController
             return true;
         }
 
-        // recenzie – stačí byť prihlásený (kontrola vlastníka je priamo v akciách)
-        if (in_array($action, ['saveReview', 'deleteReview'], true)) {
+        // recenzie a screenshoty – stačí byť prihlásený (kontrola vlastníka je priamo v akciách)
+        if (in_array($action, ['saveReview', 'deleteReview', 'uploadScreenshot', 'deleteScreenshot'], true)) {
             return $this->user->isLoggedIn();
         }
 
@@ -345,13 +333,16 @@ class GameController extends BaseController
      */
     public function detail(Request $request): Response
     {
-        return $this->html($this->detailData($this->findGame($request)));
+        // Záložka z URL (&tab=screenshots) – povolená je len pevná hodnota, inak recenzie.
+        $tab = $request->get('tab') === 'screenshots' ? 'screenshots' : 'reviews';
+
+        return $this->html($this->detailData($this->findGame($request), tab: $tab));
     }
 
 
     /**
-     * Pripraví dáta pre pohľad detailu hry. Používa ju detail() aj saveReview() (pri chybe vo formulári),
-     * aby sa príprava dát neopakovala.
+     * Pripraví dáta pre pohľad detailu hry. Používa ju detail(), saveReview() aj uploadScreenshot()
+     * (pri chybe vo formulári), aby sa príprava dát neopakovala.
      *
      * Priemerné hodnotenie sa počíta z už načítaných recenzií, bez ďalšieho SQL dotazu.
      *
@@ -359,10 +350,19 @@ class GameController extends BaseController
      * @param array<string, string> $reviewErrors Chyby z formulára recenzie (kľúč = názov poľa).
      * @param array{rating: int|string, content: string}|null $reviewForm Hodnoty formulára po chybe; null =
      *        vyplniť vlastnou recenziou prihláseného používateľa (ak existuje), inak prázdny formulár.
+     * @param string $tab Aktívna záložka pod detailom: "reviews" alebo "screenshots".
+     * @param array<string, string> $screenshotErrors Chyby z formulára screenshotu (kľúč = názov poľa).
+     * @param string $screenshotDescription Popis zadaný vo formulári screenshotu (ostane vyplnený po chybe).
      * @return array<string, mixed> Dáta pre pohľad Game/detail.
      */
-    private function detailData(Game $game, array $reviewErrors = [], ?array $reviewForm = null): array
-    {
+    private function detailData(
+        Game $game,
+        array $reviewErrors = [],
+        ?array $reviewForm = null,
+        string $tab = 'reviews',
+        array $screenshotErrors = [],
+        string $screenshotDescription = ''
+    ): array {
         $reviews = Review::findForGame($game->getId());
         $averageRating = count($reviews) > 0
             ? array_sum(array_map(fn(Review $review) => $review->getRating(), $reviews)) / count($reviews)
@@ -391,6 +391,10 @@ class GameController extends BaseController
             'reviewErrors' => $reviewErrors,
             'reviewForm' => $reviewForm,
             'libraryEntry' => $libraryEntry,
+            'tab' => $tab,
+            'screenshots' => GameImage::findForGame($game->getId()),
+            'screenshotErrors' => $screenshotErrors,
+            'screenshotDescription' => $screenshotDescription,
         ];
     }
 
@@ -488,12 +492,106 @@ class GameController extends BaseController
 
 
     /**
-     * Zistí typ obrázka z obsahu nahraného súboru a vráti k nemu príponu, alebo null pri nepovolenom type.
-     * Typ, ktorý posiela prehliadač ($cover->getType()), sa dá sfalšovať, preto ho nepoužívame.
+     * Nahrá screenshot k hre (POST: id hry, súbor screenshot, nepovinný description) – len pre prihlásených.
+     *
+     * Súbor je povinný a kontroluje ho ImageUpload (veľkosť, typ podľa obsahu). Pri chybe sa znova zobrazí
+     * detail so záložkou Screenshots, chybami pri poliach a zadaným popisom – zlý súbor si môže vybrať
+     * aj bežný používateľ, preto nestačí len odmietnuť požiadavku.
+     *
+     * @param Request $request HTTP požiadavka s údajmi z formulára.
+     * @return Response Detail s chybami, alebo presmerovanie na záložku Screenshots.
+     * @throws HttpException 405 – nie je to POST; 404 – hra neexistuje; 500 – súbor sa nepodarilo uložiť.
      */
-    private function coverExtension(UploadedFile $cover): ?string
+    public function uploadScreenshot(Request $request): Response
     {
-        $mimeType = (new \finfo(FILEINFO_MIME_TYPE))->file($cover->getFileTempPath());
-        return Game::COVER_TYPES[$mimeType] ?? null;
+        if (!$request->isPost()) {
+            throw new HttpException(405);
+        }
+
+        $game = $this->findGame($request);
+
+        $errors = [];
+
+        $file = $request->file('screenshot');
+        if (!ImageUpload::isSelected($file)) {
+            $errors['screenshot'] = 'Choose an image to upload.';
+        } else {
+            $fileError = ImageUpload::error($file, 'Screenshot');
+            if ($fileError !== null) {
+                $errors['screenshot'] = $fileError;
+            }
+        }
+
+        $description = trim((string)$request->post('description'));
+        if (mb_strlen($description) > GameImage::MAX_DESCRIPTION_LENGTH) {
+            $errors['description'] = 'Description must not exceed '
+                . GameImage::MAX_DESCRIPTION_LENGTH . ' characters.';
+        }
+
+        if (!empty($errors)) {
+            return $this->html(
+                $this->detailData(
+                    $game,
+                    tab: 'screenshots',
+                    screenshotErrors: $errors,
+                    screenshotDescription: $description
+                ),
+                'detail'
+            );
+        }
+
+        $fileName = ImageUpload::store($file, GameImage::SCREENSHOT_FILE_PREFIX);
+        if ($fileName === null) {
+            throw new HttpException(500, 'Screenshot could not be saved on the server.');
+        }
+
+        $gameImage = new GameImage();
+        $gameImage->setGameId($game->getId());
+        $gameImage->setUserId($this->user->getId());
+        $gameImage->setFileName($fileName);
+        $gameImage->setDescription(Input::emptyToNull($description));
+        $gameImage->setUploadedAt(date('Y-m-d'));
+        $gameImage->save();
+
+        return $this->redirect(
+            $this->url('game.detail', ['id' => $game->getId(), 'tab' => 'screenshots']) . '#screenshots'
+        );
+    }
+
+
+    /**
+     * Zmaže screenshot (POST: screenshot_id) – smie autor alebo správca katalógu (kurátor, admin).
+     *
+     * Najprv sa zmaže riadok v databáze, až potom súbor: keby sa súbor nepodarilo zmazať, ostane na disku
+     * nepoužitý súbor; opačné poradie by mohlo nechať v databáze screenshot bez obrázka.
+     *
+     * @param Request $request HTTP požiadavka s parametrom screenshot_id.
+     * @return Response Presmerovanie na záložku Screenshots v detaile hry.
+     * @throws HttpException 405 – nie je to POST; 404 – screenshot neexistuje; 403 – nie je autor ani správca.
+     */
+    public function deleteScreenshot(Request $request): Response
+    {
+        if (!$request->isPost()) {
+            throw new HttpException(405);
+        }
+
+        $gameImage = GameImage::getOne((int)$request->post('screenshot_id'));
+
+        if ($gameImage === null) {
+            throw new HttpException(404, 'Screenshot not found');
+        }
+
+        if (!$gameImage->canBeDeletedBy($this->user->getIdentity())) {
+            throw new HttpException(403, 'You can only delete your own screenshots.');
+        }
+
+        $gameId = $gameImage->getGameId();
+        $fileName = $gameImage->getFileName();
+        $gameImage->delete();
+        ImageUpload::delete($fileName, GameImage::SCREENSHOT_FILE_PREFIX);
+
+        return $this->redirect(
+            $this->url('game.detail', ['id' => $gameId, 'tab' => 'screenshots']) . '#screenshots'
+        );
     }
 }
