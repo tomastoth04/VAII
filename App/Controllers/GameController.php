@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Helpers\Input;
 use App\Models\Game;
+use App\Models\UserGame;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
@@ -376,6 +377,10 @@ class GameController extends BaseController
             'content' => $myReview?->getContent() ?? '',
         ];
 
+        $libraryEntry = $this->user->isLoggedIn()
+            ? UserGame::findByUserAndGame($this->user->getId(), $game->getId())
+            : null;
+
         return [
             'game' => $game,
             'genres' => $game->getGenres(),
@@ -385,6 +390,7 @@ class GameController extends BaseController
             'averageRating' => $averageRating,
             'reviewErrors' => $reviewErrors,
             'reviewForm' => $reviewForm,
+            'libraryEntry' => $libraryEntry,
         ];
     }
 

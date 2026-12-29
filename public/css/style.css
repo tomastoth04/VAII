@@ -218,8 +218,8 @@ h2 { font-weight: 700;}
 .form-field { display: flex; flex-direction: column; gap: 8px; }
 .form-field label { color: var(--text); font-size: .88rem; font-weight: 650; }
 /* Spoločný vzhľad polí formulárov a selectov (aj triedenie v katalógu a rola v správe používateľov). */
-.form-field input, .form-field textarea, .sort-field select, .role-form select { border: 1px solid var(--field-border); color: var(--text); background: var(--surface-raised); }
-.form-field input, .form-field textarea { width: 100%; padding: 12px 13px; border-radius: 9px; }
+.form-field input, .form-field textarea, .form-field select, .sort-field select, .role-form select { border: 1px solid var(--field-border); color: var(--text); background: var(--surface-raised); }
+.form-field input, .form-field textarea, .form-field select { width: 100%; padding: 12px 13px; border-radius: 9px; }
 .form-field textarea { min-height: 130px; resize: vertical; }
 .form-field input::placeholder, .form-field textarea::placeholder { color: var(--subtle); }
 .form-field input:user-invalid, .form-field textarea:user-invalid { border-color: #dc2626; }
@@ -247,13 +247,41 @@ h2 { font-weight: 700;}
 .role-form select:disabled { opacity: .6; cursor: wait; }
 .edit-game-preview { max-width: 280px; margin: 0 auto 28px; }
 
+/* My Library (záložky Library a Wishlist, filter stavov, štítok stavu na karte) */
+.library-tabs { display: flex; gap: 4px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
+.library-tab { display: inline-flex; align-items: center; gap: 8px; margin-bottom: -1px; padding: 10px 14px; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 650; }
+.library-tab:hover { color: var(--text); }
+.library-tab.active { color: var(--text); border-bottom-color: var(--purple); }
+.library-tab-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--surface-raised); color: var(--muted); font-size: .74rem; text-align: center; }
+.status-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.status-filter-button { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid var(--field-border); border-radius: 999px; color: var(--muted); background: transparent; font-size: .82rem; }
+.status-filter-button:hover { color: var(--text); border-color: var(--purple); }
+.status-filter-button.active { color: var(--text); border-color: var(--purple); background: rgba(139,92,246,.18); }
+.library-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 17px; }
+.library-item { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.library-actions { display: flex; gap: 8px; }
+.library-actions form { flex: 1; margin: 0; }
+.library-actions .button { width: 100%; }
+/* Prvky s display: flex by atribút hidden ignorovali – JS filter ich skrýva cez hidden. */
+.status-filter[hidden], .library-item[hidden] { display: none; }
+.library-box { max-width: 680px; margin-top: 28px; padding: 20px 22px; border: 1px solid rgba(167,139,250,.22); border-radius: var(--radius); background: var(--surface-raised); }
+.library-box h2 { margin-bottom: 14px; font-size: 1.1rem; letter-spacing: -.02em; }
+.library-box-note { margin: -6px 0 14px; color: var(--subtle); font-size: .82rem; }
+.library-box .review-login { margin-bottom: 0; }
+.status-badge { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 4px 9px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; color: var(--text); background: rgba(9,9,15,.85); font-size: .68rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.status-badge-hours { text-transform: none; }
+.status-wishlist { border-color: rgba(167,139,250,.6); color: var(--purple-bright); }
+.status-playing { border-color: rgba(105,228,166,.6); color: var(--green); }
+.status-completed { border-color: rgba(245,215,130,.6); color: var(--gold); }
+.status-abandoned { border-color: rgba(252,165,165,.5); color: var(--danger-text); }
+
 @media (max-width: 1050px) {
   .header-inner, .page-shell, .footer-inner { width: min(var(--content), calc(100% - 36px)); }
   .header-inner { gap: 16px; }
   .primary-nav { gap: 0; }
   .nav-link { padding-inline: 9px; font-size: .82rem; }
   .hero { padding: 40px 34px; }
-  .home-game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-game-grid, .library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .catalog-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 18px; }
   .catalog-game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -307,7 +335,7 @@ h2 { font-weight: 700;}
   .form-columns { grid-template-columns: 1fr; }
   .form-actions { align-items: stretch; flex-direction: column-reverse; }
   .form-actions .button { width: 100%; }
-  .home-game-grid { gap: 12px; }
+  .home-game-grid, .library-grid { gap: 12px; }
   .game-card-info { align-items: flex-start; padding: 11px 10px 10px; }
   .game-card-info h3 { font-size: .79rem; }
   .game-year { font-size: .65rem; }

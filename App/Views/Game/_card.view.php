@@ -6,10 +6,13 @@
  * @var \App\Models\Game $game
  * @var array<int, array{average: float, count: int}> $ratings Hodnotenia podľa ID hry (Review::getRatingSummaries).
  * @var \Framework\Support\LinkGenerator $link
+ * @var \App\Models\UserGame|null $libraryEntry (nepovinné) Záznam z My Library – karta ukáže stav a čas hrania.
  *
  * Atribúty data-* používa JavaScript katalógu (public/js/script.js) na filtrovanie a triedenie.
  */
 
+// Mimo My Library premenná neexistuje – bez ?? null by PHP hlásilo nedefinovanú premennú.
+$libraryEntry ??= null;
 $detailUrl = $link->url('game.detail', ['id' => $game->getId()]);
 $rating = $ratings[$game->getId()] ?? null;
 // Žánre jedným SQL dotazom na hru (namiesto Genre::getOne() pre každý žáner).
@@ -25,6 +28,14 @@ $platformNames = array_map(fn($platform) => $platform->getName(), $game->getPlat
          data-rating="<?= $rating !== null ? $rating['average'] : '' ?>"
 >
     <div class="cover-wrap">
+        <?php if ($libraryEntry !== null) : ?>
+            <span class="status-badge status-<?= e($libraryEntry->getStatus()) ?>">
+                <?= e($libraryEntry->getStatusLabel()) ?>
+                <?php if ($libraryEntry->getHoursPlayed() !== null) : ?>
+                    · <span class="status-badge-hours"><?= $libraryEntry->getHoursPlayed() ?> h</span>
+                <?php endif; ?>
+            </span>
+        <?php endif; ?>
         <a href="<?= $detailUrl ?>" tabindex="-1" aria-hidden="true">
             <?php if ($game->getCoverImage()) : ?>
                 <img class="game-cover-image"

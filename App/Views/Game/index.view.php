@@ -29,7 +29,6 @@
                 <option value="release-desc">Newest releases</option>
                 <option value="added-desc">Recently added</option>
                 <option value="title-asc">Title A–Z</option>
-<!--                <option>Most popular</option>-->
                 <option value="rating-desc">Top rated</option>
             </select>
         </label>
@@ -110,8 +109,8 @@
         </section>
     </div>
 
-    <!--    <section class="hidden-anchor" id="library" aria-label="My Library section placeholder"><h2>My Library</h2><p>Your saved games will appear here when this feature is implemented.</p></section>-->
+<!--        <section class="hidden-anchor" id="library" aria-label="My Library section placeholder"><h2>My Library</h2><p>Your saved games will appear here when this feature is implemented.</p></section>-->
     <!--    <section class="hidden-anchor" id="wishlist" aria-label="Wishlist section placeholder"><h2>Wishlist</h2><p>Your wishlist will appear here when this feature is implemented.</p></section>-->
-    <!--    <div id="sign-in" class="visually-hidden">Sign-in placeholder</div><div id="register" class="visually-hidden">Registration placeholder</div>-->
+<!--        <div id="sign-in" class="visually-hidden">Sign-in placeholder</div><div id="register" class="visually-hidden">Registration placeholder</div>-->
 
 </main>

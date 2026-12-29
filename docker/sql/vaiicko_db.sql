@@ -126,6 +126,33 @@ INSERT INTO `platforms` (`id`, `name`) VALUES
 (3,	'Xbox'),
 (4,	'Nintendo Switch');
 
+DROP TABLE IF EXISTS `user_games`;
+CREATE TABLE `user_games` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `game_id` int(11) NOT NULL,
+  `status` enum('wishlist','backlog','playing','completed','abandoned') NOT NULL,
+  `hours_played` int(11) DEFAULT NULL,
+  `added_at` date NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_game_unique` (`user_id`, `game_id`),
+  KEY `game_id` (`game_id`),
+  CHECK (`hours_played` >= 0),
+  FOREIGN KEY (`game_id`) REFERENCES `games` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `user_games` (`user_id`, `game_id`, `status`, `hours_played`) VALUES
+  (3, 5, 'completed', 120),   -- user: The Witcher 3
+  (3, 3, 'playing', 25),      -- user: Hades II
+  (3, 7, 'backlog', NULL),    -- user: Kingdom Come: Deliverance II
+  (3, 4, 'abandoned', 6),     -- user: Far Cry 3
+  (3, 2, 'wishlist', NULL),   -- user: Silent Hill: Townfall
+  (3, 1, 'wishlist', NULL),   -- user: Cyberpunk 2077
+  (2, 8, 'completed', 80),    -- curator: Red Dead Redemption 2
+  (2, 6, 'playing', 12),      -- curator: Metro Exodus
+  (2, 9, 'wishlist', NULL);   -- curator: God of War Ragnarök
+
 DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

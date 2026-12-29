@@ -41,6 +41,7 @@ $currentAction = $_GET['a'] ?? 'index';
     <script src="<?= $link->asset('js/username-check.js') ?>"></script>
     <script src="<?= $link->asset('js/role-form.js') ?>"></script>
     <script src="<?= $link->asset('js/dropdown.js') ?>"></script>
+    <script src="<?= $link->asset('js/library.js') ?>"></script>
 </head>
 <body>
 <header class="site-header">
@@ -64,6 +65,14 @@ $currentAction = $_GET['a'] ?? 'index';
                     <?= $currentController === 'game' && $currentAction === 'index' ? 'aria-current="page"' : '' ?>>
                 Game Catalog
             </a>
+
+            <?php if ($user->isLoggedIn()) : ?>
+                <a class="nav-link <?= $currentController === 'library' ? 'active' : '' ?>"
+                   href="<?= $link->url('library.index') ?>"
+                    <?= $currentController === 'library' ? 'aria-current="page"' : '' ?>>
+                    My Library
+                </a>
+            <?php endif; ?>
 
             <?php if ($user->isLoggedIn() && $user->canManageCatalog()) : ?>
                 <?php
@@ -98,8 +107,6 @@ $currentAction = $_GET['a'] ?? 'index';
                 </details>
             <?php endif; ?>
 
-<!--            <a class="nav-link" aria-disabled="true">My Library</a>-->
-<!--            <a class="nav-link" aria-disabled="true">Wishlist</a>-->
         </nav>
         <div class="header-actions">
             <?php if ($user->isLoggedIn()) : ?>

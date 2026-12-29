@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Review;
+use App\Models\UserGame;
 
 /** @var \App\Models\Game $game */
 /** @var \App\Models\Genre[] $genres */
@@ -12,8 +13,11 @@ use App\Models\Review;
 /** @var array{rating: int|string, content: string} $reviewForm */
 /** @var \Framework\Auth\AppUser $user */
 /** @var \Framework\Support\LinkGenerator $link */
+/** @var \App\Models\UserGame|null $libraryEntry */
 
 $reviewCount = count($reviews);
+// Pri hre, ktorú používateľ ešte nemá, je vo výbere predvolený stav Backlog.
+$selectedStatus = $libraryEntry?->getStatus() ?? 'backlog';
 ?>
 
 <main id="main-content" class="page-shell">
@@ -83,6 +87,64 @@ $reviewCount = count($reviews);
                 <?php // Najprv escapovať (e), až potom zalomenia riadkov na <br> – opačne by sa <br> zničili. ?>
                 <p class="game-detail-description"><?= nl2br(e($game->getDescription())) ?></p>
             <?php endif; ?>
+
+            <section id="my-library" class="library-box" aria-labelledby="my-library-title">
+                <h2 id="my-library-title">My Library</h2>
+                <?php if ($user->isLoggedIn()) : ?>
+                    <?php if ($libraryEntry !== null) : ?>
+                        <p class="library-box-note">
+                            In your <?= $libraryEntry->getStatus() === UserGame::WISHLIST ? 'wishlist' : 'library' ?>
+                            since <?= e(date('M j, Y', strtotime($libraryEntry->getAddedAt()))) ?>.
+                        </p>
+                    <?php endif; ?>
+
+                    <?php
+                    // Jeden formulár na pridanie aj zmenu – server podľa prihláseného používateľa a hry zistí,
+                    // či záznam už existuje. Tlačidlo Remove ho cez formaction pošle na inú akciu.
+                    ?>
+                    <form class="form" method="post" action="<?= $link->url('library.save') ?>">
+                        <input type="hidden" name="game_id" value="<?= $game->getId() ?>">
+                        <input type="hidden" name="return" value="detail">
+
+                        <div class="form-columns">
+                            <div class="form-field">
+                                <label for="library-status">Status</label>
+                                <select id="library-status" name="status" required>
+                                    <?php foreach (UserGame::STATUSES as $status => $label) : ?>
+                                        <?php $selected = $status === $selectedStatus ? 'selected' : ''; ?>
+                                        <option value="<?= e($status) ?>" <?= $selected ?>><?= e($label) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="library-hours">
+                                    Hours played <span class="rating-muted">(optional)</span>
+                                </label>
+                                <input type="number" id="library-hours" name="hours_played" min="0" step="1"
+                                       max="<?= UserGame::MAX_HOURS_PLAYED ?>"
+                                       value="<?= e($libraryEntry?->getHoursPlayed() ?? '') ?>">
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <?php if ($libraryEntry !== null) : ?>
+                                <?php // formnovalidate: pri odstránení nezáleží na tom, čo je v poli Hours played. ?>
+                                <button type="submit" class="button button-quiet review-delete"
+                                        formaction="<?= $link->url('library.remove') ?>" formnovalidate>
+                                    Remove
+                                </button>
+                            <?php endif; ?>
+                            <button type="submit" class="button button-primary">
+                                <?= $libraryEntry !== null ? 'Save' : 'Add to My Library' ?>
+                            </button>
+                        </div>
+                    </form>
+                <?php else : ?>
+                    <p class="review-login">
+                        <a href="<?= $link->url('auth.login') ?>">Log in</a> to add this game to your library or wishlist.
+                    </p>
+                <?php endif; ?>
+            </section>
         </div>
     </article>
 
