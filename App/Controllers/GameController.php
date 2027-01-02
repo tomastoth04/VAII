@@ -20,12 +20,39 @@ use Framework\Http\UploadedFile;
  * Class GameController
  *
  * Hry v katalógu: verejný katalóg a detail hry, správa hier (pridanie, úprava, mazanie) pre kurátora a admina
- * a ukladanie recenzií prihlásených používateľov.
+ * a recenzie a screenshoty prihlásených používateľov.
  *
  * @package App\Controllers
  */
 class GameController extends BaseController
 {
+    /**
+     * Určí, kto smie spustiť akciu tohto kontroléra.
+     *
+     * Verejné sú len katalóg a detail hry; recenzie smie ukladať každý prihlásený používateľ; všetky ostatné
+     * akcie (aj neskôr pridané) sú len pre správcov katalógu (deny by default).
+     *
+     * @param Request $request HTTP požiadavka.
+     * @param string $action Názov požadovanej akcie.
+     * @return bool True, ak má používateľ k akcii prístup.
+     */
+    public function authorize(Request $request, string $action): bool
+    {
+        // verejné – katalóg a detail hry
+        if (in_array($action, ['index', 'detail'], true)) {
+            return true;
+        }
+
+        // recenzie a screenshoty – stačí byť prihlásený (kontrola vlastníka je priamo v akciách)
+        if (in_array($action, ['saveReview', 'deleteReview', 'uploadScreenshot', 'deleteScreenshot'], true)) {
+            return $this->user->isLoggedIn();
+        }
+
+        // všetko ostatné – správa katalógu
+        return $this->user->isLoggedIn() && $this->user->canManageCatalog();
+    }
+
+
     /**
      * Zobrazí katalóg hier. Vyhľadávanie, filtrovanie podľa žánrov a triedenie robí JavaScript priamo
      * v prehliadači (public/js/script.js), preto sa posielajú všetky hry a všetky žánre do filtra.
@@ -38,10 +65,38 @@ class GameController extends BaseController
         $ratings = Review::getRatingSummaries();
         return $this->html([
             'games' => Game::getAll(),
-            'genres' => Genre::getAll(),
+            'genres' => Genre::getAll(null, [], 'name ASC'),
             'platforms' => Platform::getAll(null, [], 'name ASC'),
             'ratings' => $ratings
         ]);
+    }
+
+
+    /**
+     * Zobrazí detail hry s recenziami, priemerným hodnotením a formulárom na vlastnú recenziu.
+     *
+     * @param Request $request HTTP požiadavka s parametrom id.
+     * @return Response HTML stránka detailu hry.
+     * @throws HttpException 404 – hra neexistuje.
+     */
+    public function detail(Request $request): Response
+    {
+        // Záložka z URL (&tab=screenshots) – povolená je len pevná hodnota, inak recenzie.
+        $tab = $request->get('tab') === 'screenshots' ? 'screenshots' : 'reviews';
+
+        return $this->html($this->detailData($this->findGame($request), tab: $tab));
+    }
+
+
+    /**
+     * Zobrazí zoznam hier na správu (najnovšie pridané hore) s tlačidlami Edit a Delete.
+     *
+     * @param Request $request HTTP požiadavka.
+     * @return Response HTML stránka so zoznamom hier.
+     */
+    public function manage(Request $request): Response
+    {
+        return $this->html(['games' => Game::getAll(null, [], 'added_at DESC')]);
     }
 
 
@@ -56,6 +111,7 @@ class GameController extends BaseController
         return $this->html($this->formData(new Game(), [], []));
     }
 
+
     /**
      * Zobrazí formulár na úpravu existujúcej hry so zaškrtnutými žánrami hry.
      *
@@ -68,6 +124,7 @@ class GameController extends BaseController
         $game = $this->findGame($request);
         return $this->html($this->formData($game, $game->getGenreIds(), $game->getPlatformIds()));
     }
+
 
     /**
      * Uloží hru z formulára (vytvorí novú, alebo upraví existujúcu podľa skrytého poľa id).
@@ -141,125 +198,6 @@ class GameController extends BaseController
         return $this->redirect($this->url('game.manage'));
     }
 
-    /**
-     * Pripraví dáta pre formulár hry (pohľady add aj edit) – používajú ju add(), edit() a save() pri chybe.
-     *
-     * @param Game $game Nová alebo upravovaná hra.
-     * @param int[] $selectedGenreIds ID žánrov, ktoré majú byť zaškrtnuté.
-     * @param int[] $selectedPlatformIds ID platforiem, ktoré majú byť zaškrtnuté.
-     * @param array<string, string> $errors Chyby z kontroly formulára (kľúč = názov poľa).
-     * @return array<string, mixed> Dáta pre pohľady Game/add a Game/edit.
-     */
-    private function formData(
-        Game $game,
-        array $selectedGenreIds,
-        array $selectedPlatformIds,
-        array $errors = []
-    ): array {
-        return [
-            'game' => $game,
-            'genres' => Genre::getAll(),
-            'selectedGenreIds' => $selectedGenreIds,
-            'platforms' => Platform::getAll(null, [], 'name ASC'),
-            'selectedPlatformIds' => $selectedPlatformIds,
-            'ratings' => Review::getRatingSummaries(),   // náhľad karty pri úprave
-            'errors' => $errors,
-        ];
-    }
-
-    /**
-     * Skontroluje údaje hry na serveri (hodnoty sú už upravené v objekte $game).
-     *
-     * Pre každé pole vráti najviac jednu chybu. Kontrola žánrov a platforiem zachytí podstrčené ID, ktoré
-     * v databáze neexistuje a inak by skončilo chybou cudzieho kľúča v databáze (chyba 500).
-     *
-     * @param Game $game Hra s hodnotami z formulára.
-     * @param int[] $genreIds ID vybraných žánrov.
-     * @param int[] $platformIds ID vybraných platforiem.
-     * @param UploadedFile|null $cover Nahraný cover (aj keď používateľ súbor nevybral – vtedy UPLOAD_ERR_NO_FILE).
-     * @return array<string, string> Chyby, kde kľúč je názov poľa; prázdne pole = bez chýb.
-     */
-    private function gameErrors(Game $game, array $genreIds, array $platformIds, ?UploadedFile $cover): array
-    {
-        $errors = [];
-
-        if ($game->getTitle() === '') {
-            $errors['title'] = 'Game title is required.';
-        } elseif (mb_strlen($game->getTitle()) > Game::MAX_TEXT_LENGTH) {
-            $errors['title'] = 'Game title must not exceed ' . Game::MAX_TEXT_LENGTH . ' characters.';
-        }
-
-        $description = $game->getDescription();
-        if ($description !== null && mb_strlen($description) > Game::MAX_DESCRIPTION_LENGTH) {
-            $errors['description'] = 'Description must not exceed ' . Game::MAX_DESCRIPTION_LENGTH . ' characters.';
-        }
-
-        // createFromFormat je benevolentný (2025-02-31 spraví 3. marec), preto dátum naformátujeme späť
-        // a porovnáme s pôvodným reťazcom – platný je len vtedy, keď sa zhodujú.
-        $releaseDate = $game->getReleaseDate();
-        if ($releaseDate !== null) {
-            $date = \DateTime::createFromFormat('Y-m-d', $releaseDate);
-            if ($date === false || $date->format('Y-m-d') !== $releaseDate) {
-                $errors['release_date'] = 'Release date must be a valid date.';
-            }
-        }
-
-        foreach (['developer' => $game->getDeveloper(), 'publisher' => $game->getPublisher()] as $field => $value) {
-            if ($value !== null && mb_strlen($value) > Game::MAX_TEXT_LENGTH) {
-                $errors[$field] = ucfirst($field) . ' must not exceed ' . Game::MAX_TEXT_LENGTH . ' characters.';
-            }
-        }
-
-        $validIds = array_map(fn(Genre $genre) => $genre->getId(), Genre::getAll());
-        if (!empty(array_diff($genreIds, $validIds))) {
-            $errors['genres'] = 'Some of the selected genres do not exist.';
-        }
-
-        $validPlatformIds = array_map(fn(Platform $platform) => $platform->getId(), Platform::getAll());
-        if (!empty(array_diff($platformIds, $validPlatformIds))) {
-            $errors['platforms'] = 'Some of the selected platforms do not exist.';
-        }
-
-        // Cover je nepovinný – keď sa nevyberie, pri úprave ostane pôvodný
-        if (ImageUpload::isSelected($cover)) {
-            $coverError = ImageUpload::error($cover, 'Cover image');
-            if ($coverError !== null) {
-                $errors['cover'] = $coverError;
-            }
-        }
-
-        return $errors;
-    }
-
-
-    /**
-     * Nájde hru podľa parametra id (z POST alebo z URL).
-     *
-     * @param Request $request HTTP požiadavka s parametrom id.
-     * @return Game Nájdená hra.
-     * @throws HttpException 404 – hra neexistuje.
-     */
-    private function findGame(Request $request): Game
-    {
-        $game = Game::getOne((int)$request->value('id'));
-        if ($game === null) {
-            throw new HttpException(404, 'Game not found');
-        }
-        return $game;
-    }
-
-
-    /**
-     * Zobrazí zoznam hier na správu (najnovšie pridané hore) s tlačidlami Edit a Delete.
-     *
-     * @param Request $request HTTP požiadavka.
-     * @return Response HTML stránka so zoznamom hier.
-     */
-    public function manage(Request $request): Response
-    {
-        return $this->html(['games' => Game::getAll(null, [], 'added_at DESC')]);
-    }
-
 
     /**
      * Zmaže hru (POST: id). Recenzie, väzby na žánre a platformy, záznamy v knižniciach a screenshoty sa zmažú
@@ -275,8 +213,7 @@ class GameController extends BaseController
      */
     public function delete(Request $request): Response
     {
-        // Ensure that the request is a POST request for deletion, because deletion should not be allowed
-        // via GET requests for security reasons.
+        // Mazanie len cez POST – GET požiadavku by mohol vyvolať aj obyčajný odkaz alebo obrázok na cudzej stránke.
         if (!$request->isPost()) {
             throw new HttpException(405);
         }
@@ -294,108 +231,6 @@ class GameController extends BaseController
             return $this->json(['deleted' => true, 'count' => Game::getCount()]);
         }
         return $this->redirect($this->url('game.manage'));
-    }
-
-
-    /**
-     * Určí, kto smie spustiť akciu tohto kontroléra.
-     *
-     * Verejné sú len katalóg a detail hry; recenzie smie ukladať každý prihlásený používateľ; všetky ostatné
-     * akcie (aj neskôr pridané) sú len pre správcov katalógu (deny by default).
-     *
-     * @param Request $request HTTP požiadavka.
-     * @param string $action Názov požadovanej akcie.
-     * @return bool True, ak má používateľ k akcii prístup.
-     */
-    public function authorize(Request $request, string $action): bool
-    {
-        // verejné – katalóg a detail hry
-        if (in_array($action, ['index', 'detail'], true)) {
-            return true;
-        }
-
-        // recenzie a screenshoty – stačí byť prihlásený (kontrola vlastníka je priamo v akciách)
-        if (in_array($action, ['saveReview', 'deleteReview', 'uploadScreenshot', 'deleteScreenshot'], true)) {
-            return $this->user->isLoggedIn();
-        }
-
-        // všetko ostatné – správa katalógu
-        return $this->user->isLoggedIn() && $this->user->canManageCatalog();
-    }
-
-
-    /**
-     * Zobrazí detail hry s recenziami, priemerným hodnotením a formulárom na vlastnú recenziu.
-     *
-     * @param Request $request HTTP požiadavka s parametrom id.
-     * @return Response HTML stránka detailu hry.
-     * @throws HttpException 404 – hra neexistuje.
-     */
-    public function detail(Request $request): Response
-    {
-        // Záložka z URL (&tab=screenshots) – povolená je len pevná hodnota, inak recenzie.
-        $tab = $request->get('tab') === 'screenshots' ? 'screenshots' : 'reviews';
-
-        return $this->html($this->detailData($this->findGame($request), tab: $tab));
-    }
-
-
-    /**
-     * Pripraví dáta pre pohľad detailu hry. Používa ju detail(), saveReview() aj uploadScreenshot()
-     * (pri chybe vo formulári), aby sa príprava dát neopakovala.
-     *
-     * Priemerné hodnotenie sa počíta z už načítaných recenzií, bez ďalšieho SQL dotazu.
-     *
-     * @param Game $game Hra, ktorej detail sa zobrazuje.
-     * @param array<string, string> $reviewErrors Chyby z formulára recenzie (kľúč = názov poľa).
-     * @param array{rating: int|string, content: string}|null $reviewForm Hodnoty formulára po chybe; null =
-     *        vyplniť vlastnou recenziou prihláseného používateľa (ak existuje), inak prázdny formulár.
-     * @param string $tab Aktívna záložka pod detailom: "reviews" alebo "screenshots".
-     * @param array<string, string> $screenshotErrors Chyby z formulára screenshotu (kľúč = názov poľa).
-     * @param string $screenshotDescription Popis zadaný vo formulári screenshotu (ostane vyplnený po chybe).
-     * @return array<string, mixed> Dáta pre pohľad Game/detail.
-     */
-    private function detailData(
-        Game $game,
-        array $reviewErrors = [],
-        ?array $reviewForm = null,
-        string $tab = 'reviews',
-        array $screenshotErrors = [],
-        string $screenshotDescription = ''
-    ): array {
-        $reviews = Review::findForGame($game->getId());
-        $averageRating = count($reviews) > 0
-            ? array_sum(array_map(fn(Review $review) => $review->getRating(), $reviews)) / count($reviews)
-            : null;
-        $myReview = $this->user->isLoggedIn()
-            ? Review::findByGameAndUser($game->getId(), $this->user->getId())
-            : null;
-
-        // Po chybe vo formulári ostanú zadané hodnoty, inak sa formulár vyplní vlastnou recenziou (ak existuje).
-        $reviewForm ??= [
-            'rating' => $myReview?->getRating() ?? '',
-            'content' => $myReview?->getContent() ?? '',
-        ];
-
-        $libraryEntry = $this->user->isLoggedIn()
-            ? UserGame::findByUserAndGame($this->user->getId(), $game->getId())
-            : null;
-
-        return [
-            'game' => $game,
-            'genres' => $game->getGenres(),
-            'platforms' => $game->getPlatforms(),
-            'reviews' => $reviews,
-            'myReview' => $myReview,
-            'averageRating' => $averageRating,
-            'reviewErrors' => $reviewErrors,
-            'reviewForm' => $reviewForm,
-            'libraryEntry' => $libraryEntry,
-            'tab' => $tab,
-            'screenshots' => GameImage::findForGame($game->getId()),
-            'screenshotErrors' => $screenshotErrors,
-            'screenshotDescription' => $screenshotDescription,
-        ];
     }
 
 
@@ -459,7 +294,7 @@ class GameController extends BaseController
 
 
     /**
-     * Zmaže recenziu (POST: review_id). Zmazať ju smie jej autor, alebo moderátor (kurátor, admin).
+     * Zmaže recenziu (POST: review_id). Zmazať ju smie jej autor, alebo správca katalógu (kurátor, admin).
      *
      * Ochrana pred IDOR: authorize() overí len prihlásenie, preto sa tu po nájdení recenzie overuje aj to,
      * či ju prihlásený používateľ smie zmazať – inak by stačilo v prehliadači prepísať review_id na cudziu.
@@ -593,5 +428,173 @@ class GameController extends BaseController
         return $this->redirect(
             $this->url('game.detail', ['id' => $gameId, 'tab' => 'screenshots']) . '#screenshots'
         );
+    }
+
+
+    /**
+     * Pripraví dáta pre formulár hry (pohľady add aj edit) – používajú ju add(), edit() a save() pri chybe.
+     *
+     * @param Game $game Nová alebo upravovaná hra.
+     * @param int[] $selectedGenreIds ID žánrov, ktoré majú byť zaškrtnuté.
+     * @param int[] $selectedPlatformIds ID platforiem, ktoré majú byť zaškrtnuté.
+     * @param array<string, string> $errors Chyby z kontroly formulára (kľúč = názov poľa).
+     * @return array<string, mixed> Dáta pre pohľady Game/add a Game/edit.
+     */
+    private function formData(
+        Game $game,
+        array $selectedGenreIds,
+        array $selectedPlatformIds,
+        array $errors = []
+    ): array {
+        return [
+            'game' => $game,
+            'genres' => Genre::getAll(null, [], 'name ASC'),
+            'selectedGenreIds' => $selectedGenreIds,
+            'platforms' => Platform::getAll(null, [], 'name ASC'),
+            'selectedPlatformIds' => $selectedPlatformIds,
+            'ratings' => Review::getRatingSummaries(),   // náhľad karty pri úprave
+            'errors' => $errors,
+        ];
+    }
+
+
+    /**
+     * Skontroluje údaje hry na serveri (hodnoty sú už upravené v objekte $game).
+     *
+     * Pre každé pole vráti najviac jednu chybu. Kontrola žánrov a platforiem zachytí podstrčené ID, ktoré
+     * v databáze neexistuje a inak by skončilo chybou cudzieho kľúča v databáze (chyba 500).
+     *
+     * @param Game $game Hra s hodnotami z formulára.
+     * @param int[] $genreIds ID vybraných žánrov.
+     * @param int[] $platformIds ID vybraných platforiem.
+     * @param UploadedFile|null $cover Nahraný cover (aj keď používateľ súbor nevybral – vtedy UPLOAD_ERR_NO_FILE).
+     * @return array<string, string> Chyby, kde kľúč je názov poľa; prázdne pole = bez chýb.
+     */
+    private function gameErrors(Game $game, array $genreIds, array $platformIds, ?UploadedFile $cover): array
+    {
+        $errors = [];
+
+        if ($game->getTitle() === '') {
+            $errors['title'] = 'Game title is required.';
+        } elseif (mb_strlen($game->getTitle()) > Game::MAX_TEXT_LENGTH) {
+            $errors['title'] = 'Game title must not exceed ' . Game::MAX_TEXT_LENGTH . ' characters.';
+        }
+
+        $description = $game->getDescription();
+        if ($description !== null && mb_strlen($description) > Game::MAX_DESCRIPTION_LENGTH) {
+            $errors['description'] = 'Description must not exceed ' . Game::MAX_DESCRIPTION_LENGTH . ' characters.';
+        }
+
+        // createFromFormat je benevolentný (2025-02-31 spraví 3. marec), preto dátum naformátujeme späť
+        // a porovnáme s pôvodným reťazcom – platný je len vtedy, keď sa zhodujú.
+        $releaseDate = $game->getReleaseDate();
+        if ($releaseDate !== null) {
+            $date = \DateTime::createFromFormat('Y-m-d', $releaseDate);
+            if ($date === false || $date->format('Y-m-d') !== $releaseDate) {
+                $errors['release_date'] = 'Release date must be a valid date.';
+            }
+        }
+
+        foreach (['developer' => $game->getDeveloper(), 'publisher' => $game->getPublisher()] as $field => $value) {
+            if ($value !== null && mb_strlen($value) > Game::MAX_TEXT_LENGTH) {
+                $errors[$field] = ucfirst($field) . ' must not exceed ' . Game::MAX_TEXT_LENGTH . ' characters.';
+            }
+        }
+
+        $validIds = array_map(fn(Genre $genre) => $genre->getId(), Genre::getAll());
+        if (!empty(array_diff($genreIds, $validIds))) {
+            $errors['genres'] = 'Some of the selected genres do not exist.';
+        }
+
+        $validPlatformIds = array_map(fn(Platform $platform) => $platform->getId(), Platform::getAll());
+        if (!empty(array_diff($platformIds, $validPlatformIds))) {
+            $errors['platforms'] = 'Some of the selected platforms do not exist.';
+        }
+
+        // Cover je nepovinný – keď sa nevyberie, pri úprave ostane pôvodný
+        if (ImageUpload::isSelected($cover)) {
+            $coverError = ImageUpload::error($cover, 'Cover image');
+            if ($coverError !== null) {
+                $errors['cover'] = $coverError;
+            }
+        }
+
+        return $errors;
+    }
+
+
+    /**
+     * Pripraví dáta pre pohľad detailu hry. Používa ju detail(), saveReview() aj uploadScreenshot()
+     * (pri chybe vo formulári), aby sa príprava dát neopakovala.
+     *
+     * Priemerné hodnotenie sa počíta z už načítaných recenzií, bez ďalšieho SQL dotazu.
+     *
+     * @param Game $game Hra, ktorej detail sa zobrazuje.
+     * @param array<string, string> $reviewErrors Chyby z formulára recenzie (kľúč = názov poľa).
+     * @param array{rating: int|string, content: string}|null $reviewForm Hodnoty formulára po chybe; null =
+     *        vyplniť vlastnou recenziou prihláseného používateľa (ak existuje), inak prázdny formulár.
+     * @param string $tab Aktívna záložka pod detailom: "reviews" alebo "screenshots".
+     * @param array<string, string> $screenshotErrors Chyby z formulára screenshotu (kľúč = názov poľa).
+     * @param string $screenshotDescription Popis zadaný vo formulári screenshotu (ostane vyplnený po chybe).
+     * @return array<string, mixed> Dáta pre pohľad Game/detail.
+     */
+    private function detailData(
+        Game $game,
+        array $reviewErrors = [],
+        ?array $reviewForm = null,
+        string $tab = 'reviews',
+        array $screenshotErrors = [],
+        string $screenshotDescription = ''
+    ): array {
+        $reviews = Review::findForGame($game->getId());
+        $averageRating = count($reviews) > 0
+            ? array_sum(array_map(fn(Review $review) => $review->getRating(), $reviews)) / count($reviews)
+            : null;
+        $myReview = $this->user->isLoggedIn()
+            ? Review::findByGameAndUser($game->getId(), $this->user->getId())
+            : null;
+
+        // Po chybe vo formulári ostanú zadané hodnoty, inak sa formulár vyplní vlastnou recenziou (ak existuje).
+        $reviewForm ??= [
+            'rating' => $myReview?->getRating() ?? '',
+            'content' => $myReview?->getContent() ?? '',
+        ];
+
+        $libraryEntry = $this->user->isLoggedIn()
+            ? UserGame::findByUserAndGame($this->user->getId(), $game->getId())
+            : null;
+
+        return [
+            'game' => $game,
+            'genres' => $game->getGenres(),
+            'platforms' => $game->getPlatforms(),
+            'reviews' => $reviews,
+            'myReview' => $myReview,
+            'averageRating' => $averageRating,
+            'reviewErrors' => $reviewErrors,
+            'reviewForm' => $reviewForm,
+            'libraryEntry' => $libraryEntry,
+            'tab' => $tab,
+            'screenshots' => GameImage::findForGame($game->getId()),
+            'screenshotErrors' => $screenshotErrors,
+            'screenshotDescription' => $screenshotDescription,
+        ];
+    }
+
+
+    /**
+     * Nájde hru podľa parametra id (z POST alebo z URL).
+     *
+     * @param Request $request HTTP požiadavka s parametrom id.
+     * @return Game Nájdená hra.
+     * @throws HttpException 404 – hra neexistuje.
+     */
+    private function findGame(Request $request): Game
+    {
+        $game = Game::getOne((int)$request->value('id'));
+        if ($game === null) {
+            throw new HttpException(404, 'Game not found');
+        }
+        return $game;
     }
 }

@@ -2,42 +2,41 @@
 
 namespace App\Controllers;
 
+use App\Models\Game;
 use App\Models\Review;
 use Framework\Core\BaseController;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
-use App\Models\Game;
 
 /**
  * Class HomeController
- * Handles actions related to the home page and other public actions.
  *
- * This controller includes actions that are accessible to all users, including a default landing page and a contact
- * page. It provides a mechanism for authorizing actions based on user permissions.
+ * Domovská stránka – naposledy pridané a najlepšie hodnotené hry. Je verejná a je to aj predvolený controller
+ * (adresa bez parametra c).
  *
  * @package App\Controllers
  */
 class HomeController extends BaseController
 {
     /**
-     * Authorizes controller actions based on the specified action name.
+     * Domovská stránka je verejná – povolí všetky akcie.
      *
-     * In this implementation, all actions are authorized unconditionally.
-     *
-     * @param string $action The action name to authorize.
-     * @return bool Returns true, allowing all actions.
+     * @param Request $request HTTP požiadavka.
+     * @param string $action Názov požadovanej akcie.
+     * @return bool Vždy true.
      */
     public function authorize(Request $request, string $action): bool
     {
         return true;
     }
 
+
     /**
-     * Displays the default home page.
+     * Zobrazí domovskú stránku: 4 naposledy pridané hry (Fresh into the Vault) a 4 najlepšie hodnotené
+     * (Best in the Vault).
      *
-     * This action serves the main HTML view of the home page.
-     *
-     * @return Response The response object containing the rendered HTML for the home page.
+     * @param Request $request HTTP požiadavka.
+     * @return Response HTML domovskej stránky.
      */
     public function index(Request $request): Response
     {

@@ -13,47 +13,42 @@
             <a class="button button-primary" href="<?= $link->url('game.add') ?>">+ Add Game</a>
         </div>
 
-    <?php if (empty($games)) : ?>
-        <section class="section-block">
-            <h2>No games found</h2>
-            <p class="hero-description">Your catalog is empty. Add the first game to get started.</p>
-            <a class="button button-primary" href="<?= $link->url('game.add') ?>">+ Add Game</a>
-        </section>
-    <?php else : ?>
-        <section aria-labelledby="game-list-title">
-            <div class="results-heading">
-                <div>
-                    <h2 id="game-list-title">Games</h2>
-                    <p><span class="manage-count"><?= count($games) ?></span> games currently stored in the database.</p>
-                </div>
-            </div>
-
-            <div class="manage-list">
-                <?php foreach ($games as $game) : ?>
-                    <div class="manage-row">
-                        <div class="manage-row-info">
-                            <h3>
-                                <?= htmlspecialchars($game->getTitle(), ENT_QUOTES, 'UTF-8') ?>
-                            </h3>
-                            <?php if ($game->getDeveloper()) : ?>
-                                <p class="game-meta">
-                                    <?= htmlspecialchars($game->getDeveloper(), ENT_QUOTES, 'UTF-8') ?>
-                                </p>
-                            <?php endif; ?>
-                        </div>
-                        <div class="manage-row-actions">
-                            <a class="button button-outline button-small"
-                               href="<?= $link->url('game.edit', ['id' => $game->getId()]) ?>">Edit</a>
-                            <form class="delete-form" method="post" action="<?= $link->url('game.delete') ?>"
-                                  data-confirm="Delete game <?= e($game->getTitle()) ?>?">
-                                <input type="hidden" name="id" value="<?= $game->getId() ?>">
-                                <button class="button button-danger button-small" type="submit">Delete</button>
-                            </form>
-                        </div>
+        <?php if (empty($games)) : ?>
+            <p class="empty-state">No games yet. Add the first game to get started.</p>
+        <?php else : ?>
+            <section aria-labelledby="game-list-title">
+                <div class="results-heading">
+                    <div>
+                        <h2 id="game-list-title">Games</h2>
+                        <p>
+                            <span class="manage-count"><?= count($games) ?></span>
+                            games currently stored in the database.
+                        </p>
                     </div>
-                <?php endforeach; ?>
-            </div>
-        </section>
-    <?php endif; ?>
+                </div>
+
+                <div class="manage-list">
+                    <?php foreach ($games as $game) : ?>
+                        <div class="manage-row">
+                            <div class="manage-row-info">
+                                <h3><?= e($game->getTitle()) ?></h3>
+                                <?php if ($game->getDeveloper()) : ?>
+                                    <p class="game-meta"><?= e($game->getDeveloper()) ?></p>
+                                <?php endif; ?>
+                            </div>
+                            <div class="manage-row-actions">
+                                <a class="button button-outline button-small"
+                                   href="<?= $link->url('game.edit', ['id' => $game->getId()]) ?>">Edit</a>
+                                <form class="delete-form" method="post" action="<?= $link->url('game.delete') ?>"
+                                      data-confirm="Delete game <?= e($game->getTitle()) ?>?">
+                                    <input type="hidden" name="id" value="<?= $game->getId() ?>">
+                                    <button class="button button-danger button-small" type="submit">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
     </section>
 </main>

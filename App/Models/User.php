@@ -5,6 +5,18 @@ namespace App\Models;
 use Framework\Core\IIdentity;
 use Framework\Core\Model;
 
+/**
+ * Class User
+ *
+ * Registrovaný používateľ: prihlasovacie údaje, rola (user, curator, admin), profilový obrázok a obľúbená
+ * hra, žáner a platforma. Implementuje IIdentity, takže ho framework po prihlásení uchováva ako identitu
+ * prihláseného používateľa ($this->user->getIdentity()).
+ *
+ * Vzťahy: User 1:N Review, User 1:N GameImage, User M:N Game cez UserGame a nepovinne User N:1 Game / Genre /
+ * Platform (obľúbené).
+ *
+ * @package App\Models
+ */
 class User extends Model implements IIdentity
 {
     /** Povolené znaky a dĺžka používateľského mena – používa server (preg_match) aj formulár (pattern). */
@@ -22,8 +34,12 @@ class User extends Model implements IIdentity
     /** Začiatok názvu súborov profilových obrázkov (avatar-….jpg) pre ImageUpload::store() a delete(). */
     public const AVATAR_FILE_PREFIX = 'avatar';
 
+    /** Povolené role používateľa (hodnoty stĺpca role v databáze). */
     public const ROLES = ['user', 'curator', 'admin'];
+
     protected static ?string $tableName = 'users';
+
+    /** Pri registrácii smie setFromRequest() nastaviť len meno a e-mail – rolu ani heslo nie (mass assignment). */
     protected static ?array $fillable = ['username', 'email'];
     protected ?int $id = null;
     protected string $username = '';
@@ -37,6 +53,11 @@ class User extends Model implements IIdentity
     protected ?int $favorite_genre_id = null;
     protected ?int $favorite_platform_id = null;
 
+    /**
+     * Meno zobrazované v aplikácii (napr. v hlavičke) – vyžaduje ho rozhranie IIdentity.
+     *
+     * @return string Používateľské meno.
+     */
     public function getName(): string
     {
         return $this->username;
@@ -67,13 +88,27 @@ class User extends Model implements IIdentity
         return $this->created_at;
     }
 
+
+    /**
+     * Uloží heslo ako hash – samotné heslo sa nikde neukladá.
+     *
+     * password_hash() pridá k heslu náhodnú soľ, takže dve rovnaké heslá majú rôzny hash. PASSWORD_DEFAULT
+     * je vždy najlepší algoritmus, ktorý PHP ponúka (teraz bcrypt).
+     *
+     * @param string $password Heslo v čitateľnej podobe (z formulára).
+     */
     public function setPassword(string $password): void
     {
-        // algo: PASSWORD_DEFAULT is used to ensure that the password is hashed
-        // using the current best algorithm available in PHP
         $this->password_hash = password_hash($password, PASSWORD_DEFAULT);
     }
 
+
+    /**
+     * Overí zadané heslo voči uloženému hashu (pri prihlásení).
+     *
+     * @param string $password Heslo zadané pri prihlásení.
+     * @return bool True, ak heslo sedí.
+     */
     public function verifyPassword(string $password): bool
     {
         return password_verify($password, $this->password_hash);
@@ -89,6 +124,13 @@ class User extends Model implements IIdentity
         $this->email = $email;
     }
 
+
+    /**
+     * Nastaví rolu používateľa – povolené sú len hodnoty z ROLES.
+     *
+     * @param string $role Rola (user, curator alebo admin).
+     * @throws \InvalidArgumentException Ak rola nie je povolená.
+     */
     public function setRole(string $role): void
     {
         if (!in_array($role, self::ROLES, true)) {
@@ -201,29 +243,37 @@ class User extends Model implements IIdentity
         return self::getAll('username = ?', [$username])[0] ?? null;
     }
 
+
+    /**
+     * Nájde používateľa podľa e-mailu (registrácia kontroluje, či e-mail už nie je použitý).
+     *
+     * @param string $email E-mail, ktorý hľadáme.
+     * @return User|null Nájdený používateľ, alebo null, ak taký neexistuje.
+     */
     public static function findByEmail(string $email): ?User
     {
         return self::getAll('email = ?', [$email])[0] ?? null;
     }
 
+
+    /**
+     * Zistí, či je používateľ administrátor (správa používateľov a ich rolí).
+     *
+     * @return bool True pre rolu admin.
+     */
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
     }
 
+
+    /**
+     * Zistí, či smie spravovať katalóg (hry, žánre, platformy) a mazať cudzie recenzie a screenshoty.
+     *
+     * @return bool True pre roly curator a admin.
+     */
     public function canManageCatalog(): bool
     {
         return in_array($this->role, ['curator', 'admin'], true);
-    }
-
-    /**
-     * Či smie moderovať recenzie, teda mazať aj cudzie recenzie (kurátor a admin).
-     *
-     * Zatiaľ sú to tie isté roly ako pri správe katalógu, ale samostatná metóda umožní pravidlo
-     * neskôr zmeniť bez toho, aby sa zmenila správa katalógu.
-     */
-    public function canModerateReviews(): bool
-    {
-        return $this->canManageCatalog();
     }
 }

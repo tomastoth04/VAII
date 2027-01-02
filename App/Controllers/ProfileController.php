@@ -74,65 +74,6 @@ class ProfileController extends BaseController
 
 
     /**
-     * Pripraví dáta pre pohľad Profile/index – používa ju index() a neskôr aj akcie na úpravu pri chybe.
-     *
-     * Zoznamy hier, žánrov a platforiem pre výber obľúbených sa načítajú len pre vlastný profil
-     * (cudzí profil formulár nezobrazuje).
-     *
-     * @param User $profileUser Používateľ, ktorého profil sa zobrazuje.
-     * @param string $tab Aktívna záložka: "reviews" alebo "screenshots".
-     * @param array<string, string> $errors Chyby z formulárov profilu (kľúč = názov poľa).
-     * @return array<string, mixed> Dáta pre pohľad Profile/index.
-     */
-    private function profileData(User $profileUser, string $tab = 'reviews', array $errors = []): array
-    {
-        $isOwnProfile = $this->user->isLoggedIn() && $this->user->getId() === $profileUser->getId();
-
-        return [
-            'profileUser' => $profileUser,
-            'isOwnProfile' => $isOwnProfile,
-            'tab' => $tab,
-            'reviews' => Review::findForUser($profileUser->getId()),
-            'screenshots' => GameImage::findForUser($profileUser->getId()),
-            'statistics' => $this->statistics($profileUser),
-            'errors' => $errors,
-            'games' => $isOwnProfile ? Game::getAll(null, [], 'title ASC') : [],
-            'genres' => $isOwnProfile ? Genre::getAll(null, [], 'name ASC') : [],
-            'platforms' => $isOwnProfile ? Platform::getAll(null, [], 'name ASC') : [],
-        ];
-    }
-
-
-    /**
-     * Spočíta štatistiky knižnice používateľa (zobrazujú sa verejne).
-     *
-     * @param User $profileUser Používateľ, ktorého štatistiky sa počítajú.
-     * @return array{statusCounts: array<string, int>, hoursPlayed: int} Počet hier v každom stave
-     *         (kľúč = stav z UserGame::STATUSES) a celkový čas hrania v knižnici v hodinách.
-     */
-    private function statistics(User $profileUser): array
-    {
-        $userId = $profileUser->getId();
-
-        $statusCounts = [];
-        foreach (array_keys(UserGame::STATUSES) as $status) {
-            $statusCounts[$status] = UserGame::getCount('user_id = ? AND status = ?', [$userId, $status]);
-        }
-
-        // Nezadaný čas hrania (null) sa počíta ako 0.
-        $hoursPlayed = array_sum(array_map(
-            fn(UserGame $entry) => $entry->getHoursPlayed() ?? 0,
-            UserGame::findLibrary($userId)
-        ));
-
-        return [
-            'statusCounts' => $statusCounts,
-            'hoursPlayed' => $hoursPlayed,
-        ];
-    }
-
-
-    /**
      * Nahrá nový profilový obrázok prihláseného používateľa (POST: súbor avatar).
      *
      * Kontrolu súboru (veľkosť, typ podľa obsahu) robí ImageUpload. Pri chybe sa znova zobrazí profil s chybou
@@ -242,6 +183,65 @@ class ProfileController extends BaseController
         $me->save();
 
         return $this->redirectToSettings();
+    }
+
+
+    /**
+     * Pripraví dáta pre pohľad Profile/index – používa ju index() a neskôr aj akcie na úpravu pri chybe.
+     *
+     * Zoznamy hier, žánrov a platforiem pre výber obľúbených sa načítajú len pre vlastný profil
+     * (cudzí profil formulár nezobrazuje).
+     *
+     * @param User $profileUser Používateľ, ktorého profil sa zobrazuje.
+     * @param string $tab Aktívna záložka: "reviews" alebo "screenshots".
+     * @param array<string, string> $errors Chyby z formulárov profilu (kľúč = názov poľa).
+     * @return array<string, mixed> Dáta pre pohľad Profile/index.
+     */
+    private function profileData(User $profileUser, string $tab = 'reviews', array $errors = []): array
+    {
+        $isOwnProfile = $this->user->isLoggedIn() && $this->user->getId() === $profileUser->getId();
+
+        return [
+            'profileUser' => $profileUser,
+            'isOwnProfile' => $isOwnProfile,
+            'tab' => $tab,
+            'reviews' => Review::findForUser($profileUser->getId()),
+            'screenshots' => GameImage::findForUser($profileUser->getId()),
+            'statistics' => $this->statistics($profileUser),
+            'errors' => $errors,
+            'games' => $isOwnProfile ? Game::getAll(null, [], 'title ASC') : [],
+            'genres' => $isOwnProfile ? Genre::getAll(null, [], 'name ASC') : [],
+            'platforms' => $isOwnProfile ? Platform::getAll(null, [], 'name ASC') : [],
+        ];
+    }
+
+
+    /**
+     * Spočíta štatistiky knižnice používateľa (zobrazujú sa verejne).
+     *
+     * @param User $profileUser Používateľ, ktorého štatistiky sa počítajú.
+     * @return array{statusCounts: array<string, int>, hoursPlayed: int} Počet hier v každom stave
+     *         (kľúč = stav z UserGame::STATUSES) a celkový čas hrania v knižnici v hodinách.
+     */
+    private function statistics(User $profileUser): array
+    {
+        $userId = $profileUser->getId();
+
+        $statusCounts = [];
+        foreach (array_keys(UserGame::STATUSES) as $status) {
+            $statusCounts[$status] = UserGame::getCount('user_id = ? AND status = ?', [$userId, $status]);
+        }
+
+        // Nezadaný čas hrania (null) sa počíta ako 0.
+        $hoursPlayed = array_sum(array_map(
+            fn(UserGame $entry) => $entry->getHoursPlayed() ?? 0,
+            UserGame::findLibrary($userId)
+        ));
+
+        return [
+            'statusCounts' => $statusCounts,
+            'hoursPlayed' => $hoursPlayed,
+        ];
     }
 
 

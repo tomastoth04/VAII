@@ -41,6 +41,7 @@ class AppAuthenticator extends SessionAuthenticator
         return null;
     }
 
+
     /**
      * Vráti aktuálne prihláseného používateľa s údajmi načítanými z databázy.
      *

@@ -42,7 +42,6 @@ class Game extends Model
     protected string $added_at = '';
     protected ?string $cover_image = null;
 
-
     public function getId(): ?int
     {
         return $this->id;

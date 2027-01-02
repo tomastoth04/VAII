@@ -126,7 +126,7 @@ class Review extends Model
 
 
     /**
-     * Či smie daný používateľ túto recenziu zmazať – autor recenzie, alebo moderátor (kurátor, admin).
+     * Či smie daný používateľ túto recenziu zmazať – autor recenzie, alebo správca katalógu (kurátor, admin).
      *
      * Pravidlo je na jednom mieste: používa ho kontrolér (skutočná ochrana) aj pohľad (či zobraziť tlačidlo).
      *
@@ -135,8 +135,9 @@ class Review extends Model
      */
     public function canBeDeletedBy(User $user): bool
     {
-        return $this->user_id === $user->getId() || $user->canModerateReviews();
+        return $this->user_id === $user->getId() || $user->canManageCatalog();
     }
+
 
     /**
      * Vráti všetky recenzie hry, najnovšie ako prvé (pri rovnakom dátume podľa ID).

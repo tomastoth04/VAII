@@ -39,7 +39,8 @@
                                     </label>
                                     <select id="role-<?= $account->getId() ?>" name="role">
                                         <?php foreach (\App\Models\User::ROLES as $role) : ?>
-                                            <option value="<?= e($role) ?>" <?= $account->getRole() === $role ? 'selected' : '' ?>>
+                                            <?php $selected = $account->getRole() === $role ? 'selected' : ''; ?>
+                                            <option value="<?= e($role) ?>" <?= $selected ?>>
                                                 <?= e($role) ?>
                                             </option>
                                         <?php endforeach; ?>

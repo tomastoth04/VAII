@@ -23,12 +23,6 @@ $currentAction = $_GET['a'] ?? 'index';
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="MyGameVault — keep your games, ratings and wishlist in one place.">
     <title><?= App\Configuration::APP_NAME ?></title>
-    <!-- Favicons -->
-<!--    <link rel="apple-touch-icon" sizes="180x180" href="--><?php //= $link->asset('favicons/apple-touch-icon.png') ?><!--">-->
-<!--    <link rel="icon" type="image/png" sizes="32x32" href="--><?php //= $link->asset('favicons/favicon-32x32.png') ?><!--">-->
-<!--    <link rel="icon" type="image/png" sizes="16x16" href="--><?php //= $link->asset('favicons/favicon-16x16.png') ?><!--">-->
-<!--    <link rel="manifest" href="--><?php //= $link->asset('favicons/site.webmanifest') ?><!--">-->
-<!--    <link rel="shortcut icon" href="--><?php //= $link->asset('favicons/favicon.ico') ?><!--">-->
     <link rel="icon" type="image/png" href="<?= $link->asset('images/logo.png') ?>">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
@@ -52,9 +46,6 @@ $currentAction = $_GET['a'] ?? 'index';
             <span>MyGame<span class="brand-accent">Vault</span></span>
         </a>
         <nav class="primary-nav" aria-label="Main navigation">
-<!--            <a class="nav-link active" href="--><?php //= $link->url('home.index') ?><!--" aria-current="page">Home</a>-->
-<!--            <a class="nav-link" href="--><?php //= $link->url('game.index') ?><!--">Game Catalog</a>-->
-<!--            <a class="nav-link" href="--><?php //= $link->url('game.manage') ?><!--">Manage Games</a>-->
             <a class="nav-link <?= $currentController === 'home' && $currentAction === 'index' ? 'active' : '' ?>"
                href="<?= $link->url('home.index') ?>"
                     <?= $currentController === 'home' && $currentAction === 'index' ? 'aria-current="page"' : '' ?>>

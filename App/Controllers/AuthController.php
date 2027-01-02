@@ -4,7 +4,6 @@ namespace App\Controllers;
 
 use App\Configuration;
 use App\Models\User;
-use Exception;
 use Framework\Core\BaseController;
 use Framework\Http\Request;
 use Framework\Http\Responses\JsonResponse;
@@ -13,37 +12,47 @@ use Framework\Http\Responses\Response;
 /**
  * Class AuthController
  *
- * This controller handles authentication actions such as login, logout, and redirection to the login page. It manages
- * user sessions and interactions with the authentication system.
+ * Prihlásenie, odhlásenie a registrácia používateľov a kontrola voľného používateľského mena (AJAX).
  *
  * @package App\Controllers
  */
 class AuthController extends BaseController
 {
     /**
-     * Redirects to the login page.
+     * Všetky akcie sú verejné – prihlásenie a registrácia musia byť dostupné aj neprihlásenému.
+     * Prihláseného používateľa presmerujú login() a register() samy.
      *
-     * This action serves as the default landing point for the authentication section of the application, directing
-     * users to the login URL specified in the configuration.
+     * @param Request $request HTTP požiadavka.
+     * @param string $action Názov požadovanej akcie.
+     * @return bool Vždy true.
+     */
+    public function authorize(Request $request, string $action): bool
+    {
+        return true;
+    }
+
+
+    /**
+     * Predvolená akcia controllera (?c=auth) – presmeruje na prihlásenie.
      *
-     * @return Response The response object for the redirection to the login page.
+     * @param Request $request HTTP požiadavka.
+     * @return Response Presmerovanie na prihlasovaciu stránku.
      */
     public function index(Request $request): Response
     {
         return $this->redirect(Configuration::LOGIN_URL);
     }
 
+
     /**
-     * Authenticates a user and processes the login request.
+     * Zobrazí prihlasovací formulár a spracuje prihlásenie.
      *
-     * This action handles user login attempts. If the login form is submitted, it attempts to authenticate the user
-     * with the provided credentials. Upon successful login, the user is redirected to the home page.
-     * If authentication fails, an error message is displayed on the login page.
-     * An already logged-in user is redirected to the home page.
+     * Po úspešnom prihlásení presmeruje na Home. Pri nesprávnom mene alebo hesle znova zobrazí formulár
+     * so všeobecnou chybou (neprezrádza, či existuje meno) a s vyplneným menom. Už prihláseného používateľa
+     * presmeruje na Home.
      *
-     * @return Response The response object which can either redirect on success or render the login view with
-     *                  an error message on failure.
-     * @throws Exception If the parameter for the URL generator is invalid throws an exception.
+     * @param Request $request HTTP požiadavka (pri POST s menom a heslom).
+     * @return Response Formulár (prípadne s chybou), alebo presmerovanie na Home.
      */
     public function login(Request $request): Response
     {
@@ -66,18 +75,19 @@ class AuthController extends BaseController
         return $this->html(compact("message", "username"));
     }
 
+
     /**
-     * Logs out the current user.
+     * Odhlási používateľa (ukončí jeho session) a presmeruje na Home.
      *
-     * This action terminates the user's session and redirects them to the home page.
-     *
-     * @return Response Redirect to the home page.
+     * @param Request $request HTTP požiadavka.
+     * @return Response Presmerovanie na Home.
      */
     public function logout(Request $request): Response
     {
         $this->app->getAuthenticator()->logout();
         return $this->redirect($this->url("home.index"));
     }
+
 
     /**
      * Zobrazí registračný formulár a spracuje registráciu nového používateľa.
@@ -86,6 +96,7 @@ class AuthController extends BaseController
      * pri jednotlivých poliach a s vyplneným menom a e-mailom. Ak sú vstupy v poriadku, vytvorí nového
      * používateľa a presmeruje na prihlásenie. Už prihláseného používateľa presmeruje na Home.
      *
+     * @param Request $request HTTP požiadavka (pri POST s údajmi z formulára).
      * @return Response Formulár (prípadne s chybami), alebo presmerovanie po úspešnej registrácii.
      */
     public function register(Request $request): Response
@@ -110,7 +121,8 @@ class AuthController extends BaseController
             $errors = $this->registrationErrors($username, $email, $password, $passwordConfirm);
 
             if (empty($errors)) {
-                // Rolu nenastavujeme: model má predvolenú rolu "user" a z formulára ju nikdy nečítame (mass assignment).
+                // Rolu nenastavujeme: model má predvolenú rolu "user" a z formulára ju nikdy nečítame
+                // (ochrana pred mass assignment).
                 $user = new User();
                 $user->setUsername($username);
                 $user->setEmail($email);
@@ -129,6 +141,24 @@ class AuthController extends BaseController
         return $this->html(compact('errors', 'username', 'email'));
     }
 
+
+    /**
+     * AJAX: zistí, či je používateľské meno voľné (GET: username) – volá ho public/js/username-check.js
+     * počas písania do registračného formulára.
+     *
+     * Je to len pomôcka pre používateľa; rozhodujúca kontrola prebehne v register() pri odoslaní formulára.
+     *
+     * @param Request $request HTTP požiadavka s parametrom username.
+     * @return JsonResponse JSON {"available": true|false}; prázdne meno sa berie ako obsadené.
+     */
+    public function checkUsername(Request $request): JsonResponse
+    {
+        $username = trim((string)$request->get('username'));
+        $available = $username !== '' && User::findByUsername($username) === null;
+        return $this->json(['available' => $available]);
+    }
+
+
     /**
      * Skontroluje údaje z registračného formulára.
      *
@@ -136,10 +166,18 @@ class AuthController extends BaseController
      * Kontrola "už existuje" dáva používateľovi zrozumiteľnú hlášku; poslednou poistkou proti
      * duplicitám je UNIQUE v databáze.
      *
+     * @param string $username Používateľské meno (orezané o medzery).
+     * @param string $email E-mail (orezaný o medzery).
+     * @param string $password Heslo.
+     * @param string $passwordConfirm Potvrdenie hesla.
      * @return array<string, string> Chyby, kde kľúč je názov poľa a hodnota je hláška. Prázdne pole = bez chýb.
      */
-    private function registrationErrors(string $username, string $email, string $password, string $passwordConfirm): array
-    {
+    private function registrationErrors(
+        string $username,
+        string $email,
+        string $password,
+        string $passwordConfirm
+    ): array {
         $errors = [];
 
         if ($username === '') {
@@ -172,12 +210,5 @@ class AuthController extends BaseController
         }
 
         return $errors;
-    }
-
-    public function checkUsername(Request $request): JsonResponse
-    {
-        $username = trim((string)$request->get('username'));
-        $available = $username !== '' && User::findByUsername($username) === null;
-        return $this->json(['available' => $available]);
     }
 }

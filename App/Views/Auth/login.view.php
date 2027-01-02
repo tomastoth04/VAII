@@ -16,12 +16,15 @@
         <form class="form" method="post" action="<?= $link->url('auth.login') ?>">
             <div class="form-field">
                 <label for="username">Username</label>
-                <input type="text" id="username" name="username" value="<?= e($username) ?>" autocomplete="username" required <?= empty($username) ? 'autofocus' : '' ?>>
+                <?php // Po neúspešnom prihlásení je meno vyplnené – kurzor ide rovno do poľa hesla. ?>
+                <input type="text" id="username" name="username" value="<?= e($username) ?>"
+                       autocomplete="username" required <?= empty($username) ? 'autofocus' : '' ?>>
             </div>
 
             <div class="form-field">
                 <label for="password">Password</label>
-                <input type="password" id="password" name="password" autocomplete="current-password" required <?= !empty($username) ? 'autofocus' : '' ?>>
+                <input type="password" id="password" name="password" autocomplete="current-password"
+                       required <?= !empty($username) ? 'autofocus' : '' ?>>
             </div>
 
             <div class="form-actions">
